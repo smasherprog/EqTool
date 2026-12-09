@@ -327,9 +327,9 @@ namespace EQToolApis.Controllers
         /// <returns></returns>
         [Route("api/item/wiki")]
         [HttpPost]
-        public string Wiki([FromBody] P99WikiLookup model)
+        public async Task<string> Wiki([FromBody] P99WikiLookup model)
         {
-            return p99WikiApi.GetData(model?.Name, model?.Zone);
+            return await p99WikiApi.GetDataAsync(model?.Name, model?.Zone);
         }
     }
 }

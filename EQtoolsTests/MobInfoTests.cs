@@ -1,4 +1,4 @@
-﻿using EQTool.Services.Parsing;
+using EQTool.Services.Parsing;
 using EQTool.ViewModels;
 using EQTool.ViewModels.MobInfoComponents;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -446,8 +446,8 @@ High MR, Summons
             Assert.AreEqual("a burning guardian", model.Name);
             Assert.AreEqual("Warrior", model.Class);
             Assert.HasCount(3, model.Specials);
-            Assert.IsTrue(model.Specials.Any(a => a.Url.ToString() == "https://wiki.project1999.com/Rain_of_Molten_Lava"));
-            Assert.IsTrue(model.Specials.Any(a => a.Url.ToString() == "https://wiki.project1999.com/Wave_of_Heat"));
+            Assert.IsTrue(model.Specials.Any(a => a.Url.ToString() == "https://p99.funcamp.net/Rain_of_Molten_Lava"));
+            Assert.IsTrue(model.Specials.Any(a => a.Url.ToString() == "https://p99.funcamp.net/Wave_of_Heat"));
         }
 
         private const string ResponsFromServer6 = @"{{Velious Era}}{{bug}}{{Namedmobpage
@@ -539,7 +539,7 @@ High MR, Summons
             Assert.IsTrue(model.OpposingFactions.Any(a => a.Name == "Venril Sathir (-30)"));
             Assert.HasCount(7, model.RelatedQuests);
             Assert.IsTrue(model.RelatedQuests.Any(a => a.Name == "Wisdom - The Long Battle"));
-            Assert.IsTrue(model.RelatedQuests.Any(a => a.Url == "https://wiki.project1999.com/Wisdom_-_The_Long_Battle"));
+            Assert.IsTrue(model.RelatedQuests.Any(a => a.Url == "https://p99.funcamp.net/Wisdom_-_The_Long_Battle"));
             Assert.IsTrue(model.RelatedQuests.Any(a => a.Name == "Warrior Pike Quests"));
             Assert.IsTrue(model.RelatedQuests.Any(a => a.Name == "Dreadscale Armor Quests"));
             Assert.IsTrue(model.RelatedQuests.Any(a => a.Name == "Monk Shackle Quests"));

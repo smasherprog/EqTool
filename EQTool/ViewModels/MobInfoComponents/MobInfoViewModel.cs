@@ -1,11 +1,11 @@
 ﻿using EQTool.Services.Parsing;
+using EQToolShared.P99Wiki;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using System.Web;
 using System.Windows;
 
 namespace EQTool.ViewModels.MobInfoComponents
@@ -461,8 +461,7 @@ namespace EQTool.ViewModels.MobInfoComponents
 
             if (!string.IsNullOrWhiteSpace(Name))
             {
-                var name = HttpUtility.UrlEncode(Name.Replace(' ', '_'));
-                Url = $"https://wiki.project1999.com/{name}";
+                Url = FuncampWikiClient.ToUrl(Name);
             }
 
             var imageurl = GetValue("imagefilename", splits);
@@ -481,7 +480,7 @@ namespace EQTool.ViewModels.MobInfoComponents
                 }
 
                 imageurl = char.ToUpper(imageurl[0]) + imageurl.Substring(1, imageurl.Length - 1);
-                ImageUrl = $"https://wiki.project1999.com/images/{imageurl}";
+                ImageUrl = FuncampWikiClient.ToImageUrl(imageurl);
             }
         }
 

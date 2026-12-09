@@ -1,4 +1,5 @@
-﻿using EQTool.ViewModels.MobInfoComponents;
+using EQTool.ViewModels.MobInfoComponents;
+using EQToolShared.P99Wiki;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -35,7 +36,7 @@ namespace EQTool.Services.Parsing
                         var model = new TestUriViewModel();
                         var diff = indexofend - (indexof + 3);
                         model.Name = item.Substring(indexof + 3, diff).Trim();
-                        model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                        model.Url = FuncampWikiClient.ToUrl(model.Name);
                         ret.Add(model);
                     }
                 }
@@ -50,7 +51,7 @@ namespace EQTool.Services.Parsing
                             var model = new TestUriViewModel();
                             var diff = indexofend - (indexof + 2);
                             model.Name = item.Substring(indexof + 2, diff).Trim();
-                            model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                            model.Url = FuncampWikiClient.ToUrl(model.Name);
                             ret.Add(model);
                         }
                         else
@@ -61,7 +62,7 @@ namespace EQTool.Services.Parsing
                                 var model = new TestUriViewModel();
                                 var diff = indexofend - (indexof + 2);
                                 model.Name = item.Substring(indexof + 2, diff).Trim();
-                                model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                                model.Url = FuncampWikiClient.ToUrl(model.Name);
                                 model.Name += " " + item.Substring(indexofend + 2);
                                 ret.Add(model);
                             }
@@ -107,7 +108,7 @@ namespace EQTool.Services.Parsing
                         var model = new TestUriViewModel();
                         var diff = indexofend - (indexof + 3);
                         model.Name = item.Substring(indexof + 3, diff).Trim();
-                        model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                        model.Url = FuncampWikiClient.ToUrl(model.Name);
                         ret.Add(model);
                     }
                 }
@@ -122,7 +123,7 @@ namespace EQTool.Services.Parsing
                             var model = new TestUriViewModel();
                             var diff = indexofend - (indexof + 2);
                             model.Name = item.Substring(indexof + 2, diff).Trim();
-                            model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                            model.Url = FuncampWikiClient.ToUrl(model.Name);
                             indexofend = item.IndexOf("]]");
                             if (indexofend != -1)
                             {
@@ -138,7 +139,7 @@ namespace EQTool.Services.Parsing
                                 var model = new TestUriViewModel();
                                 var diff = indexofend - (indexof + 2);
                                 model.Name = item.Substring(indexof + 2, diff).Trim();
-                                model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                                model.Url = FuncampWikiClient.ToUrl(model.Name);
                                 ret.Add(model);
                             }
                             else
@@ -149,7 +150,7 @@ namespace EQTool.Services.Parsing
                                     var model = new TestUriViewModel();
                                     var diff = indexofend - (indexof + 2);
                                     model.Name = item.Substring(indexof + 2, diff).Trim();
-                                    model.Url = $"https://wiki.project1999.com/" + model.Name.Replace(' ', '_');
+                                    model.Url = FuncampWikiClient.ToUrl(model.Name);
                                     model.Name += " " + item.Substring(indexofend + 2);
                                     ret.Add(model);
                                 }
