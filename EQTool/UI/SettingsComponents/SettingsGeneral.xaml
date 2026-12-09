@@ -328,7 +328,11 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Scout Timer"  VerticalAlignment="Center"  FontWeight="Bold"  MinWidth="100"/>
                         <CheckBox IsChecked="{Binding ShowScoutRollTime}" Click="Savesettings" MinWidth="75"></CheckBox>
-                    </StackPanel> 
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Faction Pulls" ToolTip="Show Kael faction pull timers in Triggers window" VerticalAlignment="Center"  FontWeight="Bold"  MinWidth="100"/>
+                        <CheckBox IsChecked="{Binding ShowFactionPulls}" Click="Savesettings" MinWidth="75"></CheckBox>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Random Rolls" ToolTip="Show Random rolls in Triggers window" VerticalAlignment="Center"  FontWeight="Bold"  MinWidth="100"/>
                         <CheckBox IsChecked="{Binding ShowRandomRolls}" Click="SaveAlwaysOntopCheckBoxSettings" ></CheckBox>

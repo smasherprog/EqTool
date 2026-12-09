@@ -312,6 +312,10 @@ namespace EQTool.ViewModels
                     {
                         hidespell = settings.ShowRing8RollTime == false;
                     }
+                    else if (item.GroupName == CustomTimer.CustomerTime && item.Name.Contains(CustomTimer.FactionPull))
+                    {
+                        hidespell = settings.ShowFactionPulls == false;
+                    }
 
                     item.ColumnVisibility = hidespell ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
                 }
