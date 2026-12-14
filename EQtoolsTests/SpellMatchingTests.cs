@@ -228,6 +228,7 @@ namespace EQtoolsTests
         private List<SpellViewModel> SpellList => spellWindowViewModel.SpellList.Where(a => a.SpellViewModelType == SpellViewModelType.Spell).Cast<SpellViewModel>().ToList();
         private List<BaseTriggerViewModel> TimerList => spellWindowViewModel.SpellList.Where(a => a.SpellViewModelType == SpellViewModelType.Timer).ToList();
         private List<BaseTriggerViewModel> CounterList => spellWindowViewModel.SpellList.Where(a => a.SpellViewModelType == SpellViewModelType.Counter).ToList();
+        private List<DisciplineTimerViewModel> DisciplineList => spellWindowViewModel.SpellList.OfType<DisciplineTimerViewModel>().ToList();
 
         [TestMethod]
         public void TestWarriorDiscipline()
@@ -260,9 +261,68 @@ namespace EQtoolsTests
             player.Player.Level = 60;
             player.Player.PlayerClass = PlayerClasses.Monk;
             logParser.Push(line, DateTime.Now);
-            var spell = SpellList.FirstOrDefault(a => !a.Name.Contains("Cooldown"));
+            var spell = DisciplineList.FirstOrDefault();
             Assert.IsNotNull(spell);
             Assert.AreEqual(8, spell.TotalRemainingDuration.Seconds);
+        }
+
+        [TestMethod]
+        public void YourActiveDisciplineIsACustomTimer_CooldownStaysWithYou()
+        {
+            player.Player.Level = 60;
+            player.Player.PlayerClass = PlayerClasses.Monk;
+            logParser.Push("You become untouchable.", DateTime.Now);
+
+            var disc = DisciplineList.Single();
+            Assert.AreEqual(CustomTimer.CustomerTime, disc.GroupName);
+            Assert.AreEqual("Voiddance Discipline", disc.Name);
+            Assert.IsTrue(disc.IsYou);
+            Assert.IsFalse(SpellList.Any(a => a.Name == "Voiddance Discipline"));
+
+            var cooldown = SpellList.Single(a => a.Name == "Voiddance Discipline Cooldown");
+            Assert.AreEqual(EQSpells.SpaceYou, cooldown.GroupName);
+        }
+
+        [TestMethod]
+        public void AnothersActiveDisciplineIsACustomTimer_CooldownStaysWithThem()
+        {
+            player.Player.Level = 54;
+            player.Player.PlayerClass = PlayerClasses.Cleric;
+            logParser.Push("jobob assumes an evasive fighting style.", DateTime.Now);
+
+            var disc = DisciplineList.Single();
+            Assert.AreEqual(CustomTimer.CustomerTime, disc.GroupName);
+            Assert.AreEqual("Evasive Discipline (jobob)", disc.Name);
+            Assert.IsFalse(disc.IsYou);
+            Assert.IsFalse(SpellList.Any(a => a.Name == "Evasive Discipline"));
+
+            var cooldown = SpellList.Single(a => a.Name == "Evasive Discipline Cooldown");
+            Assert.AreEqual("jobob", cooldown.GroupName);
+        }
+
+        [TestMethod]
+        public void YourDisciplineWearingOffRemovesItsCustomTimer()
+        {
+            player.Player.Level = 60;
+            player.Player.PlayerClass = PlayerClasses.Monk;
+            logParser.Push("You become untouchable.", DateTime.Now);
+            Assert.HasCount(1, DisciplineList);
+
+            logParser.Push("You movements return to normal.", DateTime.Now);
+            Assert.IsEmpty(DisciplineList);
+            Assert.IsTrue(SpellList.Any(a => a.Name == "Voiddance Discipline Cooldown"));
+        }
+
+        [TestMethod]
+        public void DisciplineCooldownMessageLeavesTheActiveDiscipline()
+        {
+            player.Player.Level = 60;
+            player.Player.PlayerClass = PlayerClasses.Monk;
+            logParser.Push("You become untouchable.", DateTime.Now);
+            logParser.Push("You can use the ability Voiddance Discipline again in 54 minute(s) 0 seconds.", DateTime.Now);
+
+            Assert.AreEqual("Voiddance Discipline", DisciplineList.Single().Name);
+            Assert.IsTrue(TimerList.Any(a => a.Name == "Voiddance Discipline Cooldown" && a.GroupName == CustomTimer.CustomerTime));
         }
 
         [TestMethod]

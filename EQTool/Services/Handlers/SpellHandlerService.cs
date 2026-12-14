@@ -268,7 +268,8 @@ namespace EQTool.Services.Handlers
                 }
 
                 spellduration = spellduration.Add(TimeSpan.FromMilliseconds(delayOffset));
-                if (spell.name.Contains("Discipline") && targetName == EQSpells.SpaceYou)
+                var isDiscipline = spell.name.Contains("Discipline");
+                if (isDiscipline && targetName == EQSpells.SpaceYou)
                 {
                     logEvents.Handle(new TimerBarEvent
                     {
@@ -276,7 +277,26 @@ namespace EQTool.Services.Handlers
                         TotalSeconds = (int)spellduration.TotalSeconds
                     });
                 }
-                if (spellduration.TotalSeconds > 0)
+                if (spellduration.TotalSeconds > 0 && isDiscipline)
+                {
+                    // an active discipline always goes in the Custom Timer group, whoever used it; its cooldown
+                    // stays with the person who used it (above). Another's carries their name to keep it apart from yours.
+                    var isYou = targetName == EQSpells.SpaceYou;
+                    spellWindowViewModel.TryAdd(new DisciplineTimerViewModel
+                    {
+                        IsYou = isYou,
+                        GroupName = CustomTimer.CustomerTime,
+                        Name = isYou ? spellname : $"{spellname} ({targetName.Trim()})",
+                        Rect = spell.Rect,
+                        Icon = spell.SpellIcon,
+                        TotalDuration = spellduration,
+                        TotalRemainingDuration = spellduration,
+                        UpdatedDateTime = DateTime.Now,
+                        ProgressBarColor = Brushes.Orange
+                    });
+                    landedDuration = spellduration;
+                }
+                else if (spellduration.TotalSeconds > 0)
                 {
                     // the only time we don't want to overWrite is 
                     //  - target is NPC, and
@@ -302,7 +322,7 @@ namespace EQTool.Services.Handlers
                         IsTargetPlayer = !isnpc,
                         UpdatedDateTime = DateTime.Now,
                         PercentLeft = 100,
-                        BenefitDetriment = spell.name.Contains("Discipline") ? EQToolShared.Enums.SpellBenefitDetriment.Discpline : spell.benefit_detriment,
+                        BenefitDetriment = spell.benefit_detriment,
                         SpellType = spell.SpellType,
                         GroupName = grpname,
                         TargetClass = targetclass,

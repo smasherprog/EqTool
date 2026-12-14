@@ -31,7 +31,8 @@ namespace EQTool.Services.Handlers
             {
                 PercentLeft = 100,
                 GroupName = CustomTimer.CustomerTime,
-                Name = discCooldownEvent.DisciplineName,
+                // the suffix keeps it apart from the active discipline's timer, which shares this group
+                Name = $"{discCooldownEvent.DisciplineName} Cooldown",
                 Rect = spell.Rect,
                 Icon = spell.SpellIcon,
                 TotalDuration = TimeSpan.FromSeconds(discCooldownEvent.TotalTimerSeconds),

@@ -111,7 +111,7 @@ namespace EQTool.ViewModels
         {
             appDispatcher.DispatchUI(() =>
             {
-                var itemstoremove = SpellList.Where(a => a.GroupName == EQSpells.SpaceYou).ToList();
+                var itemstoremove = SpellList.Where(IsYourTimer).ToList();
                 foreach (var item in itemstoremove)
                 {
                     _ = SpellList.Remove(item);
@@ -605,12 +605,19 @@ namespace EQTool.ViewModels
 
             appDispatcher.DispatchUI(() =>
             {
-                var spells = SpellList.Where(a => possiblespellnames.Any(b => string.Equals(a.Name, b, StringComparison.OrdinalIgnoreCase)) && a.GroupName == EQSpells.SpaceYou).ToList();
+                var spells = SpellList.Where(a => possiblespellnames.Any(b => string.Equals(a.Name, b, StringComparison.OrdinalIgnoreCase)) && IsYourTimer(a)).ToList();
                 if (spells.Count() == 1)
                 {
                     _ = SpellList.Remove(spells.FirstOrDefault());
                 }
             });
+        }
+
+        // the player's own timers: everything in the " You " group, plus the player's active disciplines,
+        // which are shown in the Custom Timer group instead
+        private static bool IsYourTimer(BaseTriggerViewModel item)
+        {
+            return item.GroupName == EQSpells.SpaceYou || (item is DisciplineTimerViewModel disc && disc.IsYou);
         }
 
         private Spell RollTimerIcon = null;
