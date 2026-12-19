@@ -46,8 +46,8 @@ namespace EQtoolsTests
                     },
                     Triggers = new System.Collections.Generic.List<Trigger>()
                 };
-                // Mirror the app: seed the built-in triggers into the trigger list (only the
-                // top-level Encounters folder is enabled; tests enable others as needed).
+                // Mirror the app: seed the built-in triggers into the trigger list, each with its
+                // default enabled state (tests switch them off or on as needed).
                 _ = EQToolSettingsLoad.SyncBuiltInTriggers(s);
                 return s;
             }).AsSelf().SingleInstance();

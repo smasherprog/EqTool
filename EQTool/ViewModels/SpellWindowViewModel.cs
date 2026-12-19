@@ -452,6 +452,7 @@ namespace EQTool.ViewModels
                     match.GroupName = spellname;
                     match.Name = groupname;
                 }
+                UseExistingGroupCasing(match);
 
                 if (overWrite)
                 {
@@ -497,10 +498,24 @@ namespace EQTool.ViewModels
             });
         }
 
+        // The window groups rows by exact GroupName, but a mob named "a fiery watcher" in chat is
+        // "A fiery watcher" at the start of a log line, so a row joins the group already showing
+        // that name in any case. Call on the UI thread.
+        private void UseExistingGroupCasing(BaseTriggerViewModel match)
+        {
+            var existing = SpellList.FirstOrDefault(a => a.GroupName != match.GroupName &&
+                string.Equals(a.GroupName, match.GroupName, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                match.GroupName = existing.GroupName;
+            }
+        }
+
         public void TryAdd(TimerViewModel match, bool allowDuplicates = false)
         {
             appDispatcher.DispatchUI(() =>
             {
+                UseExistingGroupCasing(match);
                 if (!allowDuplicates)
                 {
                     var existing = SpellList.FirstOrDefault(a => a.SpellViewModelType == SpellViewModelType.Timer &&

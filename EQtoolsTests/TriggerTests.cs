@@ -54,15 +54,20 @@ namespace EQtoolsTests
             {
                 "Corpse Need Consent",
                 "Corpse Out of Range",
+                "Enchanter Slow",
                 "Entered Zone",
                 "Exp Timer",
                 "Group Invite",
                 "Invis Fading",
                 "Levitate Fading",
+                "Malo",
+                "Malosini",
                 "Regen Faded",
                 "Select a Target",
                 "Sense Heading",
                 "Sense Heading Failed",
+                "Shaman Slow",
+                "Tash",
                 "Tells You",
                 "You are drowning",
             };
@@ -112,8 +117,8 @@ namespace EQtoolsTests
 
         // Mirrors what SettingsManagementViewModel.ResetTriggersToDefault does: clearing the trigger
         // and folder lists then re-seeding built-ins must drop every user trigger/folder and every
-        // built-in customization, leaving exactly the fresh-user default set (only built-ins in the
-        // top-level Encounters folder are enabled; everything else is seeded disabled).
+        // built-in customization, leaving exactly the fresh-user default set (every built-in
+        // enabled except Backstabber and Exp Timer).
         [TestMethod]
         public void ResettingTriggersRestoresBuiltInDefaults()
         {
@@ -142,9 +147,43 @@ namespace EQtoolsTests
             Assert.IsFalse(settings.Triggers.Any(x => x.TriggerName == "My Trigger"), "User triggers should be gone after reset.");
             Assert.IsTrue(settings.Triggers.All(x => !string.IsNullOrEmpty(x.BuiltInId)), "Only built-in triggers should remain.");
             Assert.HasCount(expected, settings.Triggers, "All built-in triggers should be restored.");
-            Assert.IsTrue(settings.Triggers.Where(x => x.BuiltInFolder == "Encounters").All(x => x.TriggerEnabled), "Reset built-ins in the top-level Encounters folder should be enabled by default.");
-            Assert.IsTrue(settings.Triggers.Where(x => x.BuiltInFolder != "Encounters").All(x => !x.TriggerEnabled), "Reset built-ins outside the top-level Encounters folder should be disabled by default.");
+            var disabled = settings.Triggers.Where(x => !x.TriggerEnabled).Select(x => x.TriggerName).OrderBy(x => x).ToList();
+            CollectionAssert.AreEqual(new[] { "Backstabber", "Exp Timer" }, disabled, "After a reset only Backstabber and Exp Timer should be disabled.");
             Assert.IsTrue(settings.Triggers.All(x => !x.Customized), "No built-in should remain customized after reset.");
+        }
+
+        // Settings saved by older versions have most built-ins switched off (they were only added
+        // enabled in the top-level Encounters folder). The first sync after upgrading switches on
+        // every built-in that is on by default, once, and leaves Backstabber/Exp Timer as they were.
+        [TestMethod]
+        public void OldSettingsGetBuiltInDefaultsEnabledOnce()
+        {
+            var settings = new EQToolSettings();
+            _ = EQToolSettingsLoad.SyncBuiltInTriggers(settings);
+
+            // Simulate a settings file from before the update: flag missing, built-ins off,
+            // except Exp Timer which this user had switched on themselves.
+            settings.BuiltInTriggerDefaultsApplied = false;
+            foreach (var t in settings.Triggers)
+            {
+                t.TriggerEnabled = t.TriggerName == "Exp Timer";
+            }
+            var customized = settings.Triggers.First(x => x.TriggerName == "Tells You");
+            customized.Customized = true;
+
+            Assert.IsTrue(EQToolSettingsLoad.SyncBuiltInTriggers(settings), "The one-time update should be persisted.");
+            Assert.IsTrue(settings.BuiltInTriggerDefaultsApplied);
+            Assert.IsTrue(settings.Triggers.Single(x => x.TriggerName == "Exp Timer").TriggerEnabled, "A user's own choice for Exp Timer should be kept.");
+            Assert.IsFalse(settings.Triggers.Single(x => x.TriggerName == "Backstabber").TriggerEnabled, "Backstabber should stay off.");
+            Assert.IsTrue(customized.TriggerEnabled, "Customized built-ins should be switched on too.");
+            var stillOff = settings.Triggers.Where(x => !x.TriggerEnabled).Select(x => x.TriggerName).ToList();
+            CollectionAssert.AreEqual(new[] { "Backstabber" }, stillOff, "Every other built-in should be switched on.");
+
+            // After the update, switching a built-in off sticks.
+            var tells = settings.Triggers.Single(x => x.TriggerName == "Tells You");
+            tells.TriggerEnabled = false;
+            Assert.IsFalse(EQToolSettingsLoad.SyncBuiltInTriggers(settings), "Nothing should change on later syncs.");
+            Assert.IsFalse(settings.Triggers.Single(x => x.TriggerName == "Tells You").TriggerEnabled, "The update must only run once.");
         }
 
         // A leftover duplicate from when a built-in shipped as a plain user trigger (no BuiltInId)
@@ -459,9 +498,9 @@ namespace EQtoolsTests
         }
 
         // The FTE %-rule timers (ported from the old FTEHandler) live in the top-level Encounters
-        // folder, which is what makes SyncBuiltInTriggers seed them ENABLED for everyone.
+        // folder and are seeded ENABLED for everyone.
         [TestMethod]
-        public void FTERuleTriggersAreInTheEncountersFolderSoTheySeedEnabled()
+        public void FTERuleTriggersAreInTheEncountersFolderAndSeedEnabled()
         {
             var all = BuiltInTriggers.All();
             var ids = new[]
@@ -475,7 +514,7 @@ namespace EQtoolsTests
             {
                 var trigger = all.FirstOrDefault(x => x.BuiltInId == id);
                 Assert.IsNotNull(trigger, $"Built-in '{id}' not found.");
-                Assert.AreEqual("Encounters", trigger.BuiltInFolder, $"Built-in '{id}' must be in the top-level Encounters folder so it is enabled by default.");
+                Assert.AreEqual("Encounters", trigger.BuiltInFolder, $"Built-in '{id}' must be in the top-level Encounters folder.");
             }
 
             var settings = new EQToolSettings();

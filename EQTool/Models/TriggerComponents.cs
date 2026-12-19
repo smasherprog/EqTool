@@ -161,6 +161,13 @@ namespace EQTool.Models
         private bool _ShowInOverlay;
         public bool ShowInOverlay { get => _ShowInOverlay; set => Set(ref _ShowInOverlay, value); }
 
+        // Who the timer is on, e.g. "{target}": the timer is filed in that target's group in the
+        // spell window, beside the spells cast on it. Placeholders are expanded from the match.
+        // Empty = the Custom Timer group. Not exposed in the trigger editor; only built-in
+        // definitions set it.
+        private string _TargetName = string.Empty;
+        public string TargetName { get => _TargetName; set => Set(ref _TargetName, value); }
+
         [Newtonsoft.Json.JsonIgnore]
         public TimeSpan Duration => new TimeSpan(0, Hours, Minutes, Seconds, Milliseconds);
 
