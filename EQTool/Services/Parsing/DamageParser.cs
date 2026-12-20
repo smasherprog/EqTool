@@ -32,6 +32,15 @@ namespace EQTool.Services.Parsing
         private readonly Regex othersMissRegex = new Regex(othersMissPattern, RegexOptions.Compiled);
         private readonly Regex nonMeleeRegex = new Regex(nonMeleePattern, RegexOptions.Compiled);
 
+        // A ranger's double-damage bow shot logs three lines in one go:
+        //   Your bow shot did double dmg.
+        //   Sontalak was hit by non-melee for 48 points of damage.
+        //   You hit Sontalak for 48 points of damage.
+        // The non-melee line repeats the hit; count only the "You hit" line.
+        private const string bowDoubleDamageMessage = "Your bow shot did double dmg.";
+        private const double bowDoubleDamageWindowSeconds = 1;
+        private DateTime? pendingBowDoubleDamage;
+
         public DamageParser(ActivePlayer activePlayer, LogEvents logEvents)
         {
             this.activePlayer = activePlayer;
@@ -84,6 +93,12 @@ namespace EQTool.Services.Parsing
 
         public DamageEvent Match(string line, DateTime timestamp, int lineCounter)
         {
+            if (line == bowDoubleDamageMessage)
+            {
+                pendingBowDoubleDamage = timestamp;
+                return null;
+            }
+
             // you hit
             var match = youHitRegex.Match(line);
             if (match.Success)
@@ -169,6 +184,16 @@ namespace EQTool.Services.Parsing
             match = nonMeleeRegex.Match(line);
             if (match.Success)
             {
+                if (pendingBowDoubleDamage.HasValue)
+                {
+                    var bowShotTime = pendingBowDoubleDamage.Value;
+                    pendingBowDoubleDamage = null;
+                    if (Math.Abs((timestamp - bowShotTime).TotalSeconds) <= bowDoubleDamageWindowSeconds)
+                    {
+                        return null;
+                    }
+                }
+
                 var r = new DamageEvent
                 {
                     Line = line,

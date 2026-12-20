@@ -1,5 +1,6 @@
 using Autofac;
 using EQTool.Models;
+using EQTool.Services;
 using EQTool.Services.Parsing;
 using EQTool.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -326,6 +327,78 @@ namespace EQtoolsTests
             var message = "vasanle tells the guild, '[Sun Jul 10 21:05:30 2022] pigy was hit by non-melee for 1500 points of damage.  [Sun Jul 10 21:05:30 2022] pigy staggers.'";
             var match = parser.Match(message, DateTime.Now, 0);
             Assert.IsNull(match);
+        }
+
+        [TestMethod]
+        public void BowDoubleDamage_NonMeleeEchoIsNotCounted()
+        {
+            var d = new DateTime(2026, 11, 28, 10, 8, 53);
+            Assert.IsNull(parser.Match("Your bow shot did double dmg.", d, 0));
+            Assert.IsNull(parser.Match("Sontalak was hit by non-melee for 48 points of damage.", d, 1));
+
+            var hit = parser.Match("You hit Sontalak for 48 points of damage.", d, 2);
+            Assert.IsNotNull(hit);
+            Assert.AreEqual("You", hit.AttackerName);
+            Assert.AreEqual("Sontalak", hit.TargetName);
+            Assert.AreEqual(48, hit.DamageDone);
+        }
+
+        [TestMethod]
+        public void BowDoubleDamage_OnlySkipsOneNonMeleeLine()
+        {
+            var d = new DateTime(2026, 11, 28, 10, 8, 53);
+            _ = parser.Match("Your bow shot did double dmg.", d, 0);
+            Assert.IsNull(parser.Match("Sontalak was hit by non-melee for 48 points of damage.", d, 1));
+            _ = parser.Match("You hit Sontalak for 48 points of damage.", d, 2);
+
+            var proc = parser.Match("Sontalak was hit by non-melee for 30 points of damage.", d, 3);
+            Assert.IsNotNull(proc);
+            Assert.AreEqual(30, proc.DamageDone);
+        }
+
+        [TestMethod]
+        public void BowDoubleDamage_StaleMessageDoesNotSkipLaterNonMelee()
+        {
+            var d = new DateTime(2026, 11, 28, 10, 8, 53);
+            _ = parser.Match("Your bow shot did double dmg.", d, 0);
+
+            var later = parser.Match("Sontalak was hit by non-melee for 30 points of damage.", d.AddSeconds(5), 1);
+            Assert.IsNotNull(later);
+            Assert.AreEqual(30, later.DamageDone);
+        }
+
+        [TestMethod]
+        public void BowDoubleDamage_LogSequenceCountsEachShotOnce()
+        {
+            var logParser = container.Resolve<LogParser>();
+            var logEvents = container.Resolve<LogEvents>();
+            var youDamage = 0;
+            logEvents.DamageEvent += (s, e) =>
+            {
+                if (e.AttackerName == "You")
+                {
+                    youDamage += e.DamageDone;
+                }
+            };
+
+            var d = new DateTime(2026, 11, 28, 10, 8, 49);
+            logParser.Push("Booombooom begins to cast a spell.", d);
+            d = d.AddSeconds(1);
+            logParser.Push("Sievesharez says out of character, 'GL 333 Rune -- Treun'", d);
+            logParser.Push("Your bow shot did double dmg.", d);
+            logParser.Push("Sontalak was hit by non-melee for 4 points of damage.", d);
+            logParser.Push("You hit Sontalak for 4 points of damage.", d);
+            logParser.Push("Exfil begins to cast a spell.", d);
+            d = d.AddSeconds(2);
+            logParser.Push("Xsistanze Scores a critical hit!(42)", d);
+            d = d.AddSeconds(1);
+            logParser.Push("Asuka begins to move faster.", d);
+            logParser.Push("Your bow shot did double dmg.", d);
+            logParser.Push("Sontalak was hit by non-melee for 48 points of damage.", d);
+            logParser.Push("You hit Sontalak for 48 points of damage.", d);
+            logParser.Push("Lovesarrows begins to cast a spell.", d);
+
+            Assert.AreEqual(52, youDamage);
         }
 
         [TestMethod]
