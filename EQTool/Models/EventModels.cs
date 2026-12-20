@@ -1,5 +1,6 @@
 using EQToolShared;
 using EQToolShared.Enums;
+using EQToolShared.HubModels;
 using EQToolShared.Map;
 using System;
 using System.Collections.Generic;
@@ -87,6 +88,23 @@ namespace EQTool.Models
         public string Victim { get; set; }
 
         public string Killer { get; set; }
+    }
+
+    public class YouResurrectedEvent : BaseLogParseEvent
+    {
+    }
+
+    // Raised to send a tombstone to the other EQTool users in its zone, or, with Removed, to clear it from their maps.
+    public class TombstoneShareEvent
+    {
+        public SignalrTombstone Tombstone { get; set; }
+        public bool Removed { get; set; }
+    }
+
+    public class TombstoneReceivedRemoteEvent
+    {
+        public SignalrTombstone Tombstone { get; set; }
+        public bool Removed { get; set; }
     }
 
     public class WhoPlayerEvent : BaseLogParseEvent

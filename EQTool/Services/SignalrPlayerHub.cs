@@ -66,6 +66,14 @@ namespace EQTool.Models
             {
                 DragonRoarReceivedRemotely(p);
             });
+            _ = connection.On("TombstoneAddedEvent", (SignalrTombstone p) =>
+            {
+                TombstoneReceivedRemotely(p, false);
+            });
+            _ = connection.On("TombstoneRemovedEvent", (SignalrTombstone p) =>
+            {
+                TombstoneReceivedRemotely(p, true);
+            });
             connection.Closed += async (error) =>
             {
                 this.debugOutput.WriteLine($"SignalR Close '{error?.ToString()}'", OutputType.Map, MessageType.Warning);
@@ -93,6 +101,7 @@ namespace EQTool.Models
             this.logEvents.PlayerLocationEvent += SendMyLocationToOthers;
             this.logEvents.CampEvent += LogParser_CampEvent;
             this.logEvents.DragonRoarEvent += SendDragonRoarToOthers;
+            this.logEvents.TombstoneShareEvent += SendTombstoneToOthers;
             timer = new System.Timers.Timer();
             timer.Elapsed += Timer_Elapsed;
             timer.Interval = 1000 * 10;
@@ -227,6 +236,27 @@ namespace EQTool.Models
                     Location = Location
                 });
             }
+        }
+
+        private void SendTombstoneToOthers(object sender, TombstoneShareEvent e)
+        {
+            if (e.Tombstone == null || activePlayer?.Player?.Server == null)
+            {
+                return;
+            }
+            var t = e.Tombstone;
+            debugOutput.WriteLine($"Tombstone {(e.Removed ? "removed" : "added")} {t.Name}-{t.Zone}-({t.X},{t.Y},{t.Z})", OutputType.Map, MessageType.RemoteMessageSent);
+            InvokeAsync(e.Removed ? "TombstoneRemovedEvent" : "TombstoneAddedEvent", t);
+        }
+
+        private void TombstoneReceivedRemotely(SignalrTombstone p, bool removed)
+        {
+            if (p == null || activePlayer?.Player == null || p.Server != activePlayer.Player.Server)
+            {
+                return;
+            }
+            debugOutput.WriteLine($"Tombstone {(removed ? "removed" : "added")} {p.Name}-{p.Zone}-({p.X},{p.Y},{p.Z})", OutputType.Map, MessageType.RemoteMessageReceived);
+            logEvents.Handle(new TombstoneReceivedRemoteEvent { Tombstone = p, Removed = removed });
         }
 
         public void CustomTriggerReceived(SignalrCustomTimer p)

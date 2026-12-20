@@ -53,6 +53,24 @@ namespace EQTool.Services
             ConfirmedDeathEvent?.Invoke(this, e);
         }
 
+        public event EventHandler<YouResurrectedEvent> YouResurrectedEvent;
+        public void Handle(YouResurrectedEvent e)
+        {
+            YouResurrectedEvent?.Invoke(this, e);
+        }
+
+        public event EventHandler<TombstoneShareEvent> TombstoneShareEvent;
+        public void Handle(TombstoneShareEvent e)
+        {
+            TombstoneShareEvent?.Invoke(this, e);
+        }
+
+        public event EventHandler<TombstoneReceivedRemoteEvent> TombstoneReceivedRemoteEvent;
+        public void Handle(TombstoneReceivedRemoteEvent e)
+        {
+            TombstoneReceivedRemoteEvent?.Invoke(this, e);
+        }
+
         public event EventHandler<CommsEvent> CommsEvent;
         public void Handle(CommsEvent e)
         {

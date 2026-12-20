@@ -1,10 +1,12 @@
 ﻿using EQTool.Models;
 using EQTool.Services;
+using EQTool.Services.Handlers;
 using EQTool.Services.Map;
 using EQTool.Shapes;
 using EQTool.UI;
 using EQToolShared;
 using EQToolShared.Enums;
+using EQToolShared.HubModels;
 using EQToolShared.Map;
 using System;
 using System.Collections.Generic;
@@ -89,6 +91,7 @@ namespace EQTool.ViewModels
         private Vector _draggingDelta;
         private bool TimerOpen = false;
         private readonly TimersService timersService;
+        private readonly TombstoneHandler tombstoneHandler;
 
         private bool _CenterOnPlayer = false;
         public bool CenterOnPlayer
@@ -106,10 +109,11 @@ namespace EQTool.ViewModels
 
         public AABB AABB = new AABB();
 
-        public MapViewModel(MapLoad mapLoad, ActivePlayer activePlayer, LoggingService loggingService, TimersService timersService, IAppDispatcher appDispatcher)
+        public MapViewModel(MapLoad mapLoad, ActivePlayer activePlayer, LoggingService loggingService, TimersService timersService, TombstoneHandler tombstoneHandler, IAppDispatcher appDispatcher)
         {
             Players = new ObservableCollection<PlayerLocation>();
             this.timersService = timersService;
+            this.tombstoneHandler = tombstoneHandler;
             this.mapLoad = mapLoad;
             this.activePlayer = activePlayer;
             this.loggingService = loggingService;
@@ -319,6 +323,10 @@ namespace EQTool.ViewModels
                         Canvas.SetTop(mw, -mw.TimerInfo.Location.Y - MapOffset.Y);
                         mw.RenderTransform = Transform;
                     }
+                    foreach (var tombstone in tombstoneHandler.GetTombstones(ZoneName))
+                    {
+                        AddTombstone(tombstone);
+                    }
                     return true;
                 }
 
@@ -490,6 +498,8 @@ namespace EQTool.ViewModels
         public void UpdateTimerWidgest()
         {
             var removewidgets = new List<MapWidget>();
+            var expiredTombstones = new List<MapTombstone>();
+            var utcNow = DateTime.UtcNow;
             foreach (var item in Canvas.Children)
             {
                 if (item is MapWidget m)
@@ -499,11 +509,20 @@ namespace EQTool.ViewModels
                         removewidgets.Add(m);
                     }
                 }
+                else if (item is MapTombstone t && t.Tombstone.IsExpired(utcNow))
+                {
+                    expiredTombstones.Add(t);
+                }
             }
 
             foreach (var item in removewidgets)
             {
                 timersService.RemoveTimer(item.TimerInfo);
+                Canvas.Children.Remove(item);
+            }
+
+            foreach (var item in expiredTombstones)
+            {
                 Canvas.Children.Remove(item);
             }
 
@@ -520,6 +539,49 @@ namespace EQTool.ViewModels
             {
                 _ = Players.Remove(item);
                 RemoveFromCanvas(item);
+            }
+        }
+
+        public void AddTombstone(SignalrTombstone tombstone)
+        {
+            if (Canvas == null || !tombstone.X.HasValue || !tombstone.Y.HasValue || Zones.TranslateToMapName(tombstone.Zone) != ZoneName)
+            {
+                return;
+            }
+            if (Canvas.Children.OfType<MapTombstone>().Any(a => a.Tombstone.Id == tombstone.Id))
+            {
+                return;
+            }
+
+            var mt = new MapTombstone(tombstone, MapViewModelService.TombstoneHeight(AABB), EllipseTransform)
+            {
+                Tag = tombstone
+            };
+            mt.SetNameSize(SmallLabelFontSize(), CurrentScaling);
+            _ = Canvas.Children.Add(mt);
+            Canvas.SetLeft(mt, -(tombstone.Y.Value + MapOffset.X) * CurrentScaling);
+            Canvas.SetTop(mt, -(tombstone.X.Value + MapOffset.Y) * CurrentScaling);
+        }
+
+        // The font size small map labels have at the current zoom: LoadMap starts them at
+        // OtherLabelFontSize and PanAndZoomCanvas_MouseWheel shrinks them as the map zooms in.
+        private double SmallLabelFontSize()
+        {
+            var size = MapViewModelService.OtherLabelFontSize(AABB);
+            return CurrentScaling == 1.0f ? size : (int)Clamp(size * ((CurrentScaling / 40 * -1) + 1), 5, 100);
+        }
+
+        public void RemoveTombstone(Guid id)
+        {
+            var mt = Canvas?.Children.OfType<MapTombstone>().FirstOrDefault(a => a.Tombstone.Id == id);
+            if (mt == null)
+            {
+                return;
+            }
+            Canvas.Children.Remove(mt);
+            if (_selectedElement == mt)
+            {
+                _selectedElement = null;
             }
         }
 
@@ -567,6 +629,13 @@ namespace EQTool.ViewModels
 
         public TimerInfo DeleteSelectedTimer()
         {
+            if (_selectedElement is MapTombstone t)
+            {
+                Canvas.Children.Remove(t);
+                _selectedElement = null;
+                tombstoneHandler.Delete(t.Tombstone.Id);
+                return null;
+            }
             if (_selectedElement is MapWidget w)
             {
                 timersService.RemoveTimer(w.TimerInfo);
@@ -604,7 +673,9 @@ namespace EQTool.ViewModels
         {
             if (e.ChangedButton == MouseButton.Right)
             {
-                _selectedElement = e.Source is MapWidget ? (UIElement)e.Source : null;
+                // Tombstones can be selected here to delete them, but never dragged: the left-button
+                // branch below only drags MapWidgets.
+                _selectedElement = e.Source is MapWidget || e.Source is MapTombstone ? (UIElement)e.Source : null;
             }
             if (TimerOpen)
             {
@@ -802,6 +873,12 @@ namespace EQTool.ViewModels
                     Canvas.SetLeft(child, sx);
                     Canvas.SetTop(child, sy);
                     // child.RenderTransform = Transform;
+                }
+                else if (child is MapTombstone mt)
+                {
+                    Canvas.SetLeft(child, sx);
+                    Canvas.SetTop(child, sy);
+                    mt.SetNameSize(SmallLabelFontSize(), CurrentScaling);
                 }
             }
             UpdateAllPLayers();

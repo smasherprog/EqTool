@@ -37,6 +37,8 @@ namespace EQTool.Services.Map
         public static double PlayerEllipsesSize(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 500, 35000, 10, 170); }
         public static double PlayerEllipsesThickness(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 500, 35000, 3, 24); }
         public static double MapLinethickness(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 800, 35000, 2, 16); }
+        // The stone is as wide as the player dot (playerlocsize / 4 in AddPlayerToCanvas), and 20:24 tall.
+        public static double TombstoneHeight(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 500, 35000, 40, 1750) / 4 * 24 / 20; }
         private static double GetAngleBetweenPoints(Point3D pt1, Point3D pt2)
         {
             var dx = pt2.X - pt1.X;

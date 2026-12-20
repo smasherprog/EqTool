@@ -1,8 +1,10 @@
 ﻿using EQTool.Models;
 using EQTool.Services;
+using EQTool.Services.Handlers;
 using EQTool.ViewModels;
 using EQToolShared;
 using EQToolShared.Enums;
+using EQToolShared.HubModels;
 using System;
 using System.ComponentModel;
 using System.Windows;
@@ -19,6 +21,7 @@ namespace EQTool.UI
         private readonly ActivePlayer activePlayer;
         private readonly PlayerTrackerService playerTrackerService;
         private readonly IAppDispatcher appDispatcher;
+        private readonly TombstoneHandler tombstoneHandler;
         private readonly System.Timers.Timer UITimer;
 
         public MappingWindow(
@@ -28,6 +31,7 @@ namespace EQTool.UI
             EQToolSettings settings,
             PlayerTrackerService playerTrackerService,
             EQToolSettingsLoad toolSettingsLoad,
+            TombstoneHandler tombstoneHandler,
             IAppDispatcher appDispatcher, ConsoleViewModel consoleViewModel,
             LoggingService loggingService) : base(settings.MapWindowState, toolSettingsLoad, settings, consoleViewModel)
         {
@@ -36,6 +40,7 @@ namespace EQTool.UI
             this.logEvents = logEvents;
             this.playerTrackerService = playerTrackerService;
             this.appDispatcher = appDispatcher;
+            this.tombstoneHandler = tombstoneHandler;
             DataContext = this.mapViewModel = mapViewModel;
             InitializeComponent();
             base.Init();
@@ -50,6 +55,8 @@ namespace EQTool.UI
             this.logEvents.AfterPlayerChangedEvent += LogEvents_PayerChangedEvent;
             this.logEvents.OtherPlayerLocationReceivedRemoteEvent += LogEvents_OtherPlayerLocationReceivedRemoteEvent;
             this.logEvents.PlayerDisconnectReceivedRemoteEvent += LogEvents_PlayerDisconnectReceivedRemoteEvent;
+            this.tombstoneHandler.TombstoneAdded += TombstoneHandler_TombstoneAdded;
+            this.tombstoneHandler.TombstoneRemoved += TombstoneHandler_TombstoneRemoved;
             KeyDown += PanAndZoomCanvas_KeyDown;
             Map.CancelTimerEvent += Map_CancelTimerEvent;
             Map.TimerMenu_ClosedEvent += Map_TimerMenu_ClosedEvent;
@@ -61,6 +68,17 @@ namespace EQTool.UI
         private void LogEvents_PlayerDisconnectReceivedRemoteEvent(object sender, PlayerDisconnectReceivedRemoteEvent e)
         {
             mapViewModel.PlayerDisconnected(e.Player);
+        }
+
+        // Tombstones from other players arrive on SignalR threads.
+        private void TombstoneHandler_TombstoneAdded(object sender, SignalrTombstone e)
+        {
+            appDispatcher.DispatchUI(() => mapViewModel.AddTombstone(e));
+        }
+
+        private void TombstoneHandler_TombstoneRemoved(object sender, SignalrTombstone e)
+        {
+            appDispatcher.DispatchUI(() => mapViewModel.RemoveTombstone(e.Id));
         }
 
         private void LogEvents_OtherPlayerLocationReceivedRemoteEvent(object sender, OtherPlayerLocationReceivedRemoteEvent e)
@@ -213,6 +231,11 @@ namespace EQTool.UI
                 logEvents.AfterPlayerChangedEvent -= LogEvents_PayerChangedEvent;
                 logEvents.OtherPlayerLocationReceivedRemoteEvent -= LogEvents_OtherPlayerLocationReceivedRemoteEvent;
                 logEvents.PlayerDisconnectReceivedRemoteEvent -= LogEvents_PlayerDisconnectReceivedRemoteEvent;
+            }
+            if (tombstoneHandler != null)
+            {
+                tombstoneHandler.TombstoneAdded -= TombstoneHandler_TombstoneAdded;
+                tombstoneHandler.TombstoneRemoved -= TombstoneHandler_TombstoneRemoved;
             }
 
             KeyDown -= PanAndZoomCanvas_KeyDown;
