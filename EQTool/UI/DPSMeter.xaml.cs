@@ -4,7 +4,6 @@ using EQTool.ViewModels;
 using EQToolShared;
 using EQToolShared.Enums;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -69,7 +68,7 @@ namespace EQTool.UI
                 }
             }
 
-            dPSWindowViewModel.TargetDied(e.Victim);
+            dPSWindowViewModel.TargetDied(e.Victim, e.TimeStamp);
         }
 
         protected override void OnClosing(CancelEventArgs e)
@@ -97,13 +96,7 @@ namespace EQTool.UI
 
         private void copytoclipboard(string name)
         {
-            var items = dPSWindowViewModel.EntityList.Where(a => a.TargetName == name);
-            var fights = new List<string>();
-            foreach (var item in items.OrderByDescending(a => a.TotalDamage))
-            {
-                fights.Add($"{item.SourceName} {item.PercentOfTotalDamage}% DPS:{item.TotalDPS} DMG:{item.TotalDamage}");
-            }
-            var fightdetails = "Fight Details: " + name + " Dmg: " + (items.FirstOrDefault()?.TargetTotalDamage ?? 0) + "    " + string.Join(" / ", fights);
+            var fightdetails = dPSWindowViewModel.FightSummary(name);
 
             try
             {

@@ -82,13 +82,10 @@ namespace EQTool.ViewModels
             }
         }
 
-        public static bool ShouldRemove(DateTime now, DateTime? lastdmgdone, DateTime startime, int groupcount)
+        public static bool ShouldRemove(DateTime now, DateTime? lastdmgdone, DateTime startime)
         {
             var lasttime = lastdmgdone.HasValue && lastdmgdone.Value > startime ? lastdmgdone.Value : startime;
             var timeup = Math.Abs((now - lasttime).TotalSeconds);
-            var secondstosubtract = groupcount * 20;
-            secondstosubtract = Math.Min(60, secondstosubtract);
-            _ = 80 - secondstosubtract;
             return timeup > 40;
         }
 
@@ -101,7 +98,7 @@ namespace EQTool.ViewModels
                 var groups = _EntityList.GroupBy(a => a.TargetName).ToList();
                 foreach (var item in _EntityList)
                 {
-                    if (ShouldRemove(now, item.LastDamageDone, item.StartTime, groups.Count))
+                    if (ShouldRemove(now, item.LastDamageDone, item.StartTime))
                     {
                         itemstormove.Add(item);
                     }
@@ -144,7 +141,8 @@ namespace EQTool.ViewModels
             });
         }
 
-        public void TargetDied(string target)
+        // deathTime is the kill message's log time, so fight length is right even when the log is read late
+        public void TargetDied(string target, DateTime deathTime)
         {
             if (string.IsNullOrWhiteSpace(target))
             {
@@ -157,7 +155,7 @@ namespace EQTool.ViewModels
                 var itemstoremove = EntityList.Where(a => a.TargetName.ToLower() == t).ToList();
                 foreach (var item in itemstoremove)
                 {
-                    item.DeathTime = DateTime.Now;
+                    item.DeathTime = deathTime;
                 }
             });
         }
@@ -172,6 +170,11 @@ namespace EQTool.ViewModels
 
             appDispatcher.DispatchUI(() =>
             {
+                var hit = new EntittyDPS.DamagePerTime
+                {
+                    TimeStamp = entity.TimeStamp,
+                    Damage = entity.DamageDone
+                };
                 var item = EntityList.FirstOrDefault(a => a.SourceName == entity.AttackerName && a.TargetName == entity.TargetName && !a.DeathTime.HasValue);
                 if (item == null)
                 {
@@ -182,31 +185,54 @@ namespace EQTool.ViewModels
                         SourceName = entity.AttackerName,
                         TargetName = entity.TargetName,
                         StartTime = entity.TimeStamp,
-                        TotalDamage = entity.DamageDone,
-                        TotalTwelveSecondDamage = entity.DamageDone,
                         TrailingDamage = entity.DamageDone,
-                        HighestHit = entity.DamageDone,
-                        Level = entity.LevelGuess,
+                        SourceLevel = entity.LevelGuess,
+                        TargetLevel = KnownLevel(entity.TargetName),
                         isSourceNpc = issourcenpc,
                         isTargetNpc = istargetnpc,
                     };
+                    // the first hit goes into the hit list too, so the 12 second burst counts it
+                    item.AddDamage(hit);
                     EntityList.Add(item);
                 }
                 else
                 {
-                    item.Level = entity.LevelGuess;
-                    //Debug.WriteLine($"{entity.TargetName} {entity.DamageDone}");
-                    item.AddDamage(new EntittyDPS.DamagePerTime
-                    {
-                        TimeStamp = entity.TimeStamp,
-                        Damage = entity.DamageDone
-                    });
+                    item.SourceLevel = entity.LevelGuess;
+                    item.AddDamage(hit);
                 }
-                foreach (var it in EntityList.Where(a => a.TargetName == entity.AttackerName))
+                // the log capitalizes a mob's name at the start of a line ("An ancient shard wyvern hits")
+                // but not mid-line ("slashes an ancient shard wyvern")
+                foreach (var it in EntityList.Where(a => string.Equals(a.TargetName, entity.AttackerName, StringComparison.OrdinalIgnoreCase)))
                 {
-                    it.Level = entity.LevelGuess;
+                    it.TargetLevel = entity.LevelGuess;
                 }
             });
+        }
+
+        // the highest level guessed so far for this name, from its own hits or from rows aimed at it
+        private int? KnownLevel(string name)
+        {
+            var asTarget = EntityList.Where(a => string.Equals(a.TargetName, name, StringComparison.OrdinalIgnoreCase)).Max(a => a.TargetLevel);
+            var asSource = EntityList.Where(a => string.Equals(a.SourceName, name, StringComparison.OrdinalIgnoreCase)).Max(a => a.SourceLevel);
+            if (!asTarget.HasValue)
+            {
+                return asSource;
+            }
+            return asSource.HasValue ? Math.Max(asTarget.Value, asSource.Value) : asTarget;
+        }
+
+        // Built from the rows when asked, not from the once-a-second totals, so the last second of
+        // the fight (usually the killing blow) is in the total and everyone's percent.
+        public string FightSummary(string targetName)
+        {
+            var rows = EntityList.Where(a => a.TargetName == targetName).OrderByDescending(a => a.TotalDamage).ToList();
+            var total = rows.Sum(a => a.TotalDamage);
+            var fights = rows.Select(a =>
+            {
+                var percent = total > 0 ? (int)(a.TotalDamage / (double)total * 100.0) : 0;
+                return $"{a.SourceName} {percent}% DPS:{a.TotalDPS} DMG:{a.TotalDamage}";
+            });
+            return "Fight Details: " + targetName + " Dmg: " + total + "    " + string.Join(" / ", fights);
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

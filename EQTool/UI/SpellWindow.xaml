@@ -189,7 +189,7 @@
                                                                 <ColumnDefinition Width="3*"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="Bold" FontSize="{DynamicResource GlobalFontSize}"  />
-                                                            <TextBlock Grid.Column="1" Text="{Binding Items[0].TargetClassString}" FontWeight="Bold" FontSize="{DynamicResource GlobalFontSize}"  />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Items[0].GroupClassString}" FontWeight="Bold" FontSize="{DynamicResource GlobalFontSize}"  />
                                                             <StackPanel Orientation="Horizontal" Grid.Column="2" HorizontalAlignment="Right">
                                                                 <TextBlock Text="{Binding ItemCount}" FontSize="{DynamicResource GlobalFontSize}" FontWeight="Bold" Margin="10,0,0,0"  />
                                                                 <TextBlock Text=" effect(s)" FontSize="{DynamicResource GlobalFontSize}"  />

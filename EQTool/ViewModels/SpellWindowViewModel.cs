@@ -373,6 +373,7 @@ namespace EQTool.ViewModels
                     foreach (var spell in playerSpells)
                     {
                         (spell.Name, spell.GroupName) = (spell.GroupName, spell.Name);
+                        spell.IsGroupedBySpell = !spell.IsGroupedBySpell;
                     }
                     PCSpellsGroupedByTarget = !PCSpellsGroupedByTarget;
                 }
@@ -451,6 +452,7 @@ namespace EQTool.ViewModels
                 {
                     match.GroupName = spellname;
                     match.Name = groupname;
+                    match.IsGroupedBySpell = true;
                 }
                 UseExistingGroupCasing(match);
 

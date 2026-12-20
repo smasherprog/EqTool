@@ -1,5 +1,4 @@
-﻿using EQTool.Models;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -18,36 +17,51 @@ namespace EQTool.ViewModels
             set
             {
                 _SourceName = value;
-                BackGroundColor = _SourceName == EQSpells.SpaceYou ? Brushes.LightBlue : Brushes.DarkSeaGreen;
                 OnPropertyChanged();
             }
         }
 
-        private int? _Level;
+        // Level guesses come from how hard an NPC hits, so a higher guess replaces a lower one.
+        // The attacker and the target each keep their own: on a row where an NPC fights an NPC
+        // (a charmed pet hitting a mob) one shared level would show each one's level on the other.
+        private int? _SourceLevel;
 
-        public int? Level
+        public int? SourceLevel
         {
-            get => _Level;
+            get => _SourceLevel;
             set
             {
-                if (value > _Level || (value.HasValue && !_Level.HasValue))
+                if (value > _SourceLevel || (value.HasValue && !_SourceLevel.HasValue))
                 {
-                    _Level = value;
-                    OnPropertyChanged(nameof(TargetName_and_Info));
+                    _SourceLevel = value;
                     OnPropertyChanged(nameof(SourceName_and_Info));
                 }
             }
         }
 
+        private int? _TargetLevel;
+
+        public int? TargetLevel
+        {
+            get => _TargetLevel;
+            set
+            {
+                if (value > _TargetLevel || (value.HasValue && !_TargetLevel.HasValue))
+                {
+                    _TargetLevel = value;
+                    OnPropertyChanged(nameof(TargetName_and_Info));
+                }
+            }
+        }
 
         public string SourceName_and_Info
         {
             get
             {
                 var ret = $"{_SourceName}";
-                if (Level.HasValue && isSourceNpc)
+                if (SourceLevel.HasValue && isSourceNpc)
                 {
-                    ret += $"  ({Level})";
+                    ret += $"  ({SourceLevel})";
                 }
 
                 ret += $"    {TotalSeconds} sec";
@@ -64,9 +78,9 @@ namespace EQTool.ViewModels
             get
             {
                 var ret = _TargetName;
-                if (Level.HasValue && isTargetNpc)
+                if (TargetLevel.HasValue && isTargetNpc)
                 {
-                    ret += $"  ({Level})";
+                    ret += $"  ({TargetLevel})";
                 }
                 if (DeathTime.HasValue)
                 {
@@ -86,7 +100,6 @@ namespace EQTool.ViewModels
             set
             {
                 _TargetName = value;
-                BackGroundColor = _TargetName == EQSpells.SpaceYou ? Brushes.LightBlue : Brushes.DarkSeaGreen;
                 OnPropertyChanged();
             }
         }
@@ -119,8 +132,6 @@ namespace EQTool.ViewModels
             }
         }
 
-        private int Last12secondIndex = 0;
-
         public void UpdateDps()
         {
             if (DeathTime.HasValue)
@@ -128,59 +139,36 @@ namespace EQTool.ViewModels
                 return;
             }
 
-            if (Damage.Any())
+            if (Damage.Count > 0)
             {
-                TrailingDamage = Damage.Where(a => a.TimeStamp >= DateTime.Now.AddSeconds(-12)).Sum(a => a.Damage);
-                Update12SecondDmg();
+                // hits are in log order, so walk back from the newest and stop at the first one
+                // older than 12 seconds instead of adding up the whole fight every second
+                var cutoff = DateTime.Now.AddSeconds(-12);
+                var trailing = 0;
+                for (var i = Damage.Count - 1; i >= 0 && Damage[i].TimeStamp >= cutoff; i--)
+                {
+                    trailing += Damage[i].Damage;
+                }
+                TrailingDamage = trailing;
             }
 
             OnPropertyChanged(nameof(TargetTotalDamage));
-            OnPropertyChanged(nameof(TotalTwelveSecondDamage));
             OnPropertyChanged(nameof(DPS));
             OnPropertyChanged(nameof(TotalDPS));
             OnPropertyChanged(nameof(SourceName_and_Info));
         }
 
-        private void Update12SecondDmg()
+        // Fight length runs from this row's first hit to its last, counting both seconds (log times
+        // only have whole seconds), so the clock stops when the hits stop: switching targets or a
+        // mob running away no longer drags the fight's DPS down. Misses count as hits here.
+        public int TotalSeconds
         {
-            var firsttimestamp = Damage.FirstOrDefault().TimeStamp;
-            var endtimestamp = Damage.LastOrDefault().TimeStamp;
-            if ((endtimestamp - firsttimestamp).TotalSeconds < 12)
+            get
             {
-                TotalTwelveSecondDamage = TotalDamage;
-            }
-            else if (Last12secondIndex <= Damage.Count - 1)
-            {
-                var item = Damage[Last12secondIndex];
-                while ((endtimestamp - item.TimeStamp).TotalSeconds > 12)
-                {
-                    item = Damage[Last12secondIndex];
-                    var timestampstep = item.TimeStamp;
-                    var highesttempdmg = GetDamangeAfter(Last12secondIndex, timestampstep);
-                    TotalTwelveSecondDamage = Math.Max(TotalTwelveSecondDamage, highesttempdmg);
-                    Last12secondIndex++;
-                }
+                var lastHit = LastDamageDone;
+                return lastHit.HasValue ? Math.Max(0, (int)(lastHit.Value - _StartTime).TotalSeconds) + 1 : 0;
             }
         }
-
-        private int GetDamangeAfter(int i, DateTime lasttimestamp)
-        {
-            var totaldamage = 0;
-            for (var j = i; j < Damage.Count; j++)
-            {
-                var inneritem = Damage[j];
-                var timedelta = Math.Abs((lasttimestamp - inneritem.TimeStamp).TotalMilliseconds);
-                if (timedelta >= 12000)
-                {
-                    break;
-                }
-                totaldamage += inneritem.Damage;
-            }
-
-            return totaldamage;
-        }
-
-        public int TotalSeconds => DeathTime.HasValue ? (int)(DeathTime.Value - _StartTime).TotalSeconds : (int)(DateTime.Now - _StartTime).TotalSeconds;
         public DateTime? LastDamageDone => Damage.LastOrDefault()?.TimeStamp;
 
         public void AddDamage(DamagePerTime damage)
@@ -238,10 +226,8 @@ namespace EQTool.ViewModels
             return r;
         }
 
-        public int TotalTwelveSecondDamage { get; set; }
         public int HighestHit { get; set; }
         public int PercentOfTotalDamage { get; set; }
-        public SolidColorBrush BackGroundColor { get; set; }
         public SolidColorBrush ProgressBarColor { get; set; } = new SolidColorBrush(GetColorFromRedYellowGreenGradient(0));
         public int TotalDPS => (TotalDamage > 0 && TotalSeconds > 0) ? (int)(TotalDamage / (double)TotalSeconds) : 0;
         public int DPS => (TrailingDamage > 0) ? (int)(TrailingDamage / (double)12) : 0;

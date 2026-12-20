@@ -113,9 +113,32 @@ namespace EQTool.ViewModels.SpellWindow
                 _TargetClass = value;
                 TargetClassString = _TargetClass.HasValue ? _TargetClass.Value.ToString() : string.Empty;
                 OnPropertyChanged(nameof(TargetClassString));
+                OnPropertyChanged(nameof(GroupClassString));
                 OnPropertyChanged();
             }
         }
+
+        // Player spells can be grouped by player or by spell: the window swaps Name and GroupName
+        // to switch. Each row tracks which way it is, because the window can show both at once.
+        private bool _IsGroupedBySpell;
+        public bool IsGroupedBySpell
+        {
+            get => _IsGroupedBySpell;
+            set
+            {
+                if (_IsGroupedBySpell == value)
+                {
+                    return;
+                }
+                _IsGroupedBySpell = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(GroupClassString));
+            }
+        }
+
+        // The group header shows the target's class next to a player's name. A spell's group
+        // holds many players, so it shows no class.
+        public string GroupClassString => IsGroupedBySpell ? string.Empty : TargetClassString;
 
         public bool IsTargetPlayer { get; set; }
         public SolidColorBrush ProgressBarColor { get; set; } = Brushes.DarkSeaGreen;

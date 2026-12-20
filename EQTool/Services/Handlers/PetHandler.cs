@@ -130,8 +130,8 @@ namespace EQTool.Services.Handlers
             {
                 if (playerPet.PetName == e.AttackerName)
                 {
-                    // backstab and kick are excluded: their damage does not track pet rank
-                    if ((e.DamageType != "backstabs") && (e.DamageType != "kicks"))
+                    // backstab, kick and proc damage are excluded: they do not track pet rank
+                    if ((e.DamageType != "backstabs") && (e.DamageType != "kicks") && (e.DamageType != "non-melee"))
                     {
                         // check the max damage / get pet rank
                         playerPet.CheckMaxMelee(e.DamageDone);
