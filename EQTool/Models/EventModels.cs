@@ -60,6 +60,9 @@ namespace EQTool.Models
     {
         public string NPCName { get; set; }
         public string FTEPerson { get; set; }
+        // The engager's guild, from the "<player> of <Guild>!" form of the line; null when the
+        // line has no guild (an unguilded player).
+        public string GuildName { get; set; }
     }
     public class DamageEvent : BaseLogParseEvent
     {

@@ -18,6 +18,7 @@ namespace EQTool.Models
                 CreateLevitateFading(),
                 CreateInvisFading(),
                 CreateFailedFeign(),
+                CreateTauntSuccess(),
                 CreateGroupInvite(),
                 CreateNpcGating(),
                 CreateCharmBreak(),
@@ -432,13 +433,16 @@ namespace EQTool.Models
         // starts a countdown approximating that server's engage rule. They live in the top-level
         // Encounters folder. The 96%/97% split for Dozekar and Yelinak is
         // server-dependent, so those triggers carry a server restriction (Trigger.Servers).
+        // The line may carry the engager's guild: "<npc> engages <player> of <Guild Name>!".
+        private const string FTEEngagerPattern = @" engages \w+(?: of <[^<>]+>)?!$";
+
         public const string FTE97RuleBuiltInId = "builtin:fte-97-rule";
         public static Trigger CreateFTE97Rule()
         {
             var trigger = BuildFTERule(
                 FTE97RuleBuiltInId,
                 "FTE 97% Rule",
-                @"^(?<npc>Zlandicar|Dozekar the Cursed|Lord Yelinak) engages \w+!$",
+                @"^(?<npc>Zlandicar|Dozekar the Cursed|Lord Yelinak)" + FTEEngagerPattern,
                 "--97% Rule-- {npc}",
                 TimeSpan.FromSeconds(61));
             trigger.Servers = new List<EQToolShared.Enums.Servers>
@@ -457,7 +461,7 @@ namespace EQTool.Models
             var trigger = BuildFTERule(
                 FTE97RuleGreenBuiltInId,
                 "FTE 97% Rule (Green)",
-                @"^(?<npc>Zlandicar) engages \w+!$",
+                @"^(?<npc>Zlandicar)" + FTEEngagerPattern,
                 "--97% Rule-- {npc}",
                 TimeSpan.FromSeconds(61));
             trigger.Servers = new List<EQToolShared.Enums.Servers> { EQToolShared.Enums.Servers.Green };
@@ -471,7 +475,7 @@ namespace EQTool.Models
             var trigger = BuildFTERule(
                 FTE96RuleGreenBuiltInId,
                 "FTE 96% Rule (Green)",
-                @"^(?<npc>Dozekar the Cursed|Lord Yelinak) engages \w+!$",
+                @"^(?<npc>Dozekar the Cursed|Lord Yelinak)" + FTEEngagerPattern,
                 "--96% Rule-- {npc}",
                 TimeSpan.FromSeconds(91));
             trigger.Servers = new List<EQToolShared.Enums.Servers> { EQToolShared.Enums.Servers.Green };
@@ -485,7 +489,7 @@ namespace EQTool.Models
             var trigger = BuildFTERule(
                 FTELodizalRuleBuiltInId,
                 "FTE Lodizal 5 Minute Rule",
-                @"^(?<npc>Lodizal) engages \w+!$",
+                @"^(?<npc>Lodizal)" + FTEEngagerPattern,
                 "--5 Minute Rule-- {npc}",
                 TimeSpan.FromMinutes(5));
             trigger.Comments = "5 minute rule timer when Lodizal is FTEed.";
@@ -580,6 +584,19 @@ namespace EQTool.Models
         public static Trigger CreateFailedFeign()
         {
             return Build("builtin:failed-feign", "Failed Feign", "{c} has fallen to the ground.", true, "{c} Feign Failed Death!", "{c} Failed Feign Death", "Combat");
+        }
+
+        // "<npc> says 'I'll teach you to interfere with me <you>.'" -> taunt success alert. On P99 a
+        // humanoid NPC says this out loud when your taunt lands. It names whoever taunted, so {c}
+        // keeps another player's taunt from firing it. NPC speech is logged both with and without
+        // the comma after "says". The npc is word characters and spaces (as {npc} is elsewhere), so
+        // chat quoting the line ("Frodo shouts, 'a gnoll says '...''") doesn't fire it.
+        public const string TauntSuccessBuiltInId = "builtin:taunt-success";
+        public static Trigger CreateTauntSuccess()
+        {
+            var trigger = Build(TauntSuccessBuiltInId, "Taunt Success", @"^(?<npc>[\w` ]+?) says,? 'I'll teach you to interfere with me,? {c}\.?'$", true, "Taunt Success: {npc}", "Taunt success", "Combat");
+            trigger.Basic.DisplayTextColor = "LimeGreen";
+            return trigger;
         }
 
         // "<name> invites you to join a group." -> group invite alert.

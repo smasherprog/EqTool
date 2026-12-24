@@ -129,10 +129,8 @@ namespace EQTool.Services
         //     duplicate left over from when that trigger shipped as a plain user trigger; it is
         //     merged into the built-in (see AdoptOrphanedBuiltIn) instead of sitting at the tree root.
         //   - A newly shipped built-in is added with its definition's default enabled state
-        //     (everything except Backstabber and Exp Timer is on).
-        //   - Once per settings file (BuiltInTriggerDefaultsApplied), every built-in that is on by
-        //     default is switched on. Older versions added most built-ins switched off, and a
-        //     user's own "off" can't be told apart from those, so this runs exactly once.
+        //     (everything except Backstabber and Exp Timer is on). After that the user's own
+        //     on/off choice is kept.
         // Returns whether the trigger list changed in a way that should be persisted.
         public static bool SyncBuiltInTriggers(EQToolSettings settings)
         {
@@ -145,12 +143,6 @@ namespace EQTool.Services
                 .Where(b => !string.IsNullOrEmpty(b.BuiltInId))
                 .GroupBy(b => b.BuiltInId, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-            // Captured before the loops below overwrite a definition's TriggerEnabled with the
-            // user's saved state.
-            var enabledByDefault = new HashSet<string>(
-                defs.Values.Where(d => d.TriggerEnabled).Select(d => d.BuiltInId),
-                StringComparer.OrdinalIgnoreCase);
 
             // The entry (if any) already tracking each built-in id, so duplicate adoption can
             // defer to a customized one and fold in the enabled state of an untouched one.
@@ -246,19 +238,6 @@ namespace EQTool.Services
                 }
                 // Newly shipped built-in: added with its definition's default enabled state.
                 rebuilt.Add(def);
-                changed = true;
-            }
-
-            if (!settings.BuiltInTriggerDefaultsApplied)
-            {
-                foreach (var t in rebuilt)
-                {
-                    if (!string.IsNullOrEmpty(t.BuiltInId) && enabledByDefault.Contains(t.BuiltInId))
-                    {
-                        t.TriggerEnabled = true;
-                    }
-                }
-                settings.BuiltInTriggerDefaultsApplied = true;
                 changed = true;
             }
 

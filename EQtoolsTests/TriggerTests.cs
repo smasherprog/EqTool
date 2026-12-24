@@ -102,6 +102,7 @@ namespace EQtoolsTests
                 "Spell Interrupted",
                 "Spell Worn Off",
                 "Target Out of Range",
+                "Taunt Success",
             };
             var all = BuiltInTriggers.All();
             foreach (var name in expected)
@@ -152,38 +153,32 @@ namespace EQtoolsTests
             Assert.IsTrue(settings.Triggers.All(x => !x.Customized), "No built-in should remain customized after reset.");
         }
 
-        // Settings saved by older versions have most built-ins switched off (they were only added
-        // enabled in the top-level Encounters folder). The first sync after upgrading switches on
-        // every built-in that is on by default, once, and leaves Backstabber/Exp Timer as they were.
+        // An existing user's settings don't have a newly shipped built-in such as Taunt Success.
+        // The first sync adds it switched on, whatever the user did to other built-ins, and from
+        // then on the user's own on/off choice sticks.
         [TestMethod]
-        public void OldSettingsGetBuiltInDefaultsEnabledOnce()
+        public void TauntSuccessIsAddedEnabledForExistingUsers()
         {
             var settings = new EQToolSettings();
             _ = EQToolSettingsLoad.SyncBuiltInTriggers(settings);
 
-            // Simulate a settings file from before the update: flag missing, built-ins off,
-            // except Exp Timer which this user had switched on themselves.
-            settings.BuiltInTriggerDefaultsApplied = false;
+            // Simulate a settings file saved before Taunt Success existed, by a user who has
+            // switched every built-in off.
+            _ = settings.Triggers.RemoveAll(x => x.BuiltInId == BuiltInTriggers.TauntSuccessBuiltInId);
             foreach (var t in settings.Triggers)
             {
-                t.TriggerEnabled = t.TriggerName == "Exp Timer";
+                t.TriggerEnabled = false;
             }
-            var customized = settings.Triggers.First(x => x.TriggerName == "Tells You");
-            customized.Customized = true;
 
-            Assert.IsTrue(EQToolSettingsLoad.SyncBuiltInTriggers(settings), "The one-time update should be persisted.");
-            Assert.IsTrue(settings.BuiltInTriggerDefaultsApplied);
-            Assert.IsTrue(settings.Triggers.Single(x => x.TriggerName == "Exp Timer").TriggerEnabled, "A user's own choice for Exp Timer should be kept.");
-            Assert.IsFalse(settings.Triggers.Single(x => x.TriggerName == "Backstabber").TriggerEnabled, "Backstabber should stay off.");
-            Assert.IsTrue(customized.TriggerEnabled, "Customized built-ins should be switched on too.");
-            var stillOff = settings.Triggers.Where(x => !x.TriggerEnabled).Select(x => x.TriggerName).ToList();
-            CollectionAssert.AreEqual(new[] { "Backstabber" }, stillOff, "Every other built-in should be switched on.");
+            Assert.IsTrue(EQToolSettingsLoad.SyncBuiltInTriggers(settings), "Adding the new built-in should be persisted.");
+            var taunt = settings.Triggers.Single(x => x.BuiltInId == BuiltInTriggers.TauntSuccessBuiltInId);
+            Assert.IsTrue(taunt.TriggerEnabled, "A newly shipped Taunt Success should start switched on.");
+            Assert.IsTrue(settings.Triggers.Where(x => x.BuiltInId != BuiltInTriggers.TauntSuccessBuiltInId).All(x => !x.TriggerEnabled), "The user's other built-ins should stay off.");
 
-            // After the update, switching a built-in off sticks.
-            var tells = settings.Triggers.Single(x => x.TriggerName == "Tells You");
-            tells.TriggerEnabled = false;
+            // Once added, the user's choice sticks.
+            taunt.TriggerEnabled = false;
             Assert.IsFalse(EQToolSettingsLoad.SyncBuiltInTriggers(settings), "Nothing should change on later syncs.");
-            Assert.IsFalse(settings.Triggers.Single(x => x.TriggerName == "Tells You").TriggerEnabled, "The update must only run once.");
+            Assert.IsFalse(settings.Triggers.Single(x => x.BuiltInId == BuiltInTriggers.TauntSuccessBuiltInId).TriggerEnabled, "Switching it off should stick.");
         }
 
         // A leftover duplicate from when a built-in shipped as a plain user trigger (no BuiltInId)
@@ -389,6 +384,32 @@ namespace EQtoolsTests
             Assert.AreEqual("You are drowning", trigger.Expand(output.TtsText));
         }
 
+        // A humanoid NPC says "I'll teach you to interfere with me <name>." when a taunt lands.
+        // Only your own taunt fires it, with a green success message and TTS.
+        [TestMethod]
+        public void TauntSuccessAlertsOnYourTauntOnly()
+        {
+            var trigger = BuiltInTriggers.CreateTauntSuccess();
+            Assert.IsTrue(trigger.TriggerEnabled, "Taunt Success should be on by default.");
+            trigger.PlayerName = "Gandalf";
+
+            Assert.IsTrue(trigger.Matches("a gnoll pup says 'I'll teach you to interfere with me Gandalf.'"));
+            var output = trigger.GetEffectiveBasic();
+            Assert.IsTrue(output.DisplayTextEnabled);
+            Assert.AreEqual("Taunt Success: a gnoll pup", trigger.Expand(output.DisplayText));
+            Assert.AreEqual("LimeGreen", output.DisplayTextColor);
+            Assert.AreEqual(TriggerAudioType.TextToSpeech, output.AudioType);
+            Assert.AreEqual("Taunt success", trigger.Expand(output.TtsText));
+
+            Assert.IsTrue(trigger.Matches("Lord Nagafen says, 'I'll teach you to interfere with me Gandalf.'"), "The 'says,' form of NPC speech should fire too.");
+            Assert.AreEqual("Taunt Success: Lord Nagafen", trigger.Expand(output.DisplayText));
+            Assert.IsTrue(trigger.Matches("a gnoll pup says 'I'll teach you to interfere with me Gandalf'"), "A missing period should still fire.");
+
+            Assert.IsFalse(trigger.Matches("a gnoll pup says 'I'll teach you to interfere with me Frodo.'"), "Another player's taunt should not fire.");
+            Assert.IsFalse(trigger.Matches("a gnoll pup says 'I'll teach you to interfere with me Gandalfson.'"), "A name that only starts with yours should not fire.");
+            Assert.IsFalse(trigger.Matches("Frodo shouts, 'a gnoll pup says 'I'll teach you to interfere with me Gandalf.''"), "Chat quoting the line should not fire.");
+        }
+
         // "Healed you" shows who healed you and for how much, display text only (no audio).
         [TestMethod]
         public void HealedYouShowsHealerAndAmountWithoutAudio()
@@ -540,6 +561,13 @@ namespace EQtoolsTests
             Assert.IsFalse(trigger.Matches("Cekenar engages Tzvia!"), "A non-rule mob's FTE should not fire.");
             Assert.IsFalse(trigger.Matches("Bob shouts, 'Zlandicar engages Tzvia!'"), "Player chat quoting an FTE should not fire.");
 
+            // The log line now names the engager's guild.
+            Assert.IsTrue(trigger.Matches("Zlandicar engages Gominola of <Good Guys>!"));
+            Assert.AreEqual("--97% Rule-- Zlandicar", trigger.Expand(trigger.Timer.TimerName));
+            Assert.IsTrue(trigger.Matches("Lord Yelinak engages Gominola of <Fires of Heaven>!"));
+            Assert.IsFalse(trigger.Matches("Cekenar engages Gominola of <Good Guys>!"), "A non-rule mob's FTE should not fire with a guild either.");
+            Assert.IsFalse(trigger.Matches("Bob shouts, 'Zlandicar engages Gominola of <Good Guys>!'"), "Player chat quoting a guilded FTE should not fire.");
+
             Assert.AreEqual(61, trigger.Timer.Duration.TotalSeconds);
             Assert.IsFalse(trigger.MatchesServer(EQToolShared.Enums.Servers.Green), "Dozekar/Yelinak use the 96% rule on Green, so the 97% rule trigger must not run there.");
             Assert.IsTrue(trigger.MatchesServer(EQToolShared.Enums.Servers.Blue));
@@ -563,6 +591,8 @@ namespace EQtoolsTests
             Assert.AreEqual("--96% Rule-- Dozekar the Cursed", green96.Expand(green96.Timer.TimerName));
             Assert.IsTrue(green96.Matches("Lord Yelinak engages Tzvia!"));
             Assert.IsFalse(green96.Matches("Zlandicar engages Tzvia!"), "Zlandicar stays on the 97% rule on Green.");
+            Assert.IsTrue(green96.Matches("Dozekar the Cursed engages Gominola of <Good Guys>!"));
+            Assert.IsTrue(green97.Matches("Zlandicar engages Gominola of <Good Guys>!"));
             Assert.AreEqual(91, green96.Timer.Duration.TotalSeconds);
             Assert.IsTrue(green96.MatchesServer(EQToolShared.Enums.Servers.Green));
             Assert.IsFalse(green96.MatchesServer(EQToolShared.Enums.Servers.Blue));
@@ -576,6 +606,7 @@ namespace EQtoolsTests
 
             Assert.IsTrue(trigger.Matches("Lodizal engages Tzvia!"));
             Assert.AreEqual("--5 Minute Rule-- Lodizal", trigger.Expand(trigger.Timer.TimerName));
+            Assert.IsTrue(trigger.Matches("Lodizal engages Gominola of <Good Guys>!"));
             Assert.AreEqual(5, trigger.Timer.Duration.TotalMinutes);
             Assert.IsTrue(trigger.MatchesServer(EQToolShared.Enums.Servers.Green));
             Assert.IsTrue(trigger.MatchesServer(EQToolShared.Enums.Servers.Blue));

@@ -151,9 +151,6 @@ namespace EQTool.Models
         public List<Trigger> Triggers { get; set; } = new List<Trigger>();
         public List<TriggerFolder> TriggerFolders { get; set; } = new List<TriggerFolder>();
 
-        // Set once the one-time "enable the built-ins that are on by default" update has run
-        // (see EQToolSettingsLoad.SyncBuiltInTriggers). Settings saved before that update lack it.
-        public bool BuiltInTriggerDefaultsApplied { get; set; }
         public bool YouOnlySpells { get; set; }
         public bool ShowRandomRolls { get; set; }
         public bool SnapWindows { get; set; }

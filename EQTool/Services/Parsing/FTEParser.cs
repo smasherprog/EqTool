@@ -1,12 +1,21 @@
 ﻿using EQTool.Models;
 using System;
+using System.Text.RegularExpressions;
 
 namespace EQTool.Services.Parsing
 {
-
-
+    // "<npc> engages <player>!" or, with the guild the log line now carries,
+    // "<npc> engages <player> of <Guild Name>!".
     public class FTEParser : IEqLogParser
     {
+        private const string EngagesString = " engages ";
+
+        // The npc is matched lazily so it ends at the first " engages "; the player is a single
+        // token, and the optional guild is everything inside the angle brackets.
+        private static readonly Regex FTERegex = new Regex(
+            @"^(?<npc>.+?) engages (?<player>[^\s<>!]+)(?: of <(?<guild>[^<>]+)>)?!$",
+            RegexOptions.Compiled);
+
         private readonly LogEvents logEvents;
 
         public FTEParser(LogEvents logEvents)
@@ -27,36 +36,24 @@ namespace EQTool.Services.Parsing
 
         public FTEEvent Parse(string line, DateTime timestamp, int lineCounter)
         {
-            var endwithexclimation = line.EndsWith("!");
-            if (!endwithexclimation)
+            // Cheap checks first: this runs on every log line.
+            if (!line.EndsWith("!") || line.IndexOf(EngagesString, StringComparison.Ordinal) == -1)
             {
                 return null;
             }
 
-            var lastspaceindex = line.LastIndexOf(" ");
-            if (lastspaceindex == -1)
+            var match = FTERegex.Match(line);
+            if (!match.Success)
             {
                 return null;
             }
 
-            var engagesstring = " engages ";
-            var engagesindex = line.LastIndexOf(engagesstring);
-            if (engagesindex == -1)
-            {
-                return null;
-            }
-
-            if (lastspaceindex != (engagesindex + engagesstring.Length - 1))
-            {
-                return null;
-            }
-
-            var playername = line.Substring(engagesindex + engagesstring.Length).TrimEnd('!').Trim();
-            var npcname = line.Substring(0, engagesindex).Trim();
+            var guild = match.Groups["guild"];
             return new FTEEvent
             {
-                FTEPerson = playername,
-                NPCName = npcname,
+                FTEPerson = match.Groups["player"].Value,
+                NPCName = match.Groups["npc"].Value.Trim(),
+                GuildName = guild.Success ? guild.Value.Trim() : null,
                 TimeStamp = timestamp,
                 LineCounter = lineCounter,
                 Line = line
