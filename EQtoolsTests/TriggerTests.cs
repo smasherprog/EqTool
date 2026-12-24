@@ -153,6 +153,24 @@ namespace EQtoolsTests
             Assert.IsTrue(settings.Triggers.All(x => !x.Customized), "No built-in should remain customized after reset.");
         }
 
+        // A first-time user (a brand-new settings file, as EQToolSettingsLoad.Load creates when there
+        // is none) gets every built-in switched on except Backstabber and Exp Timer.
+        [TestMethod]
+        public void FirstTimeUserGetsBuiltInsEnabledExceptBackstabberAndExpTimer()
+        {
+            var settings = new EQToolSettings();
+            Assert.IsTrue(EQToolSettingsLoad.SyncBuiltInTriggers(settings), "Seeding the built-ins should be persisted.");
+
+            var expected = BuiltInTriggers.All()
+                .Where(x => !string.IsNullOrEmpty(x.BuiltInId))
+                .Select(x => x.BuiltInId)
+                .Distinct(System.StringComparer.OrdinalIgnoreCase)
+                .Count();
+            Assert.HasCount(expected, settings.Triggers, "Every built-in should be added.");
+            var disabled = settings.Triggers.Where(x => !x.TriggerEnabled).Select(x => x.TriggerName).OrderBy(x => x).ToList();
+            CollectionAssert.AreEqual(new[] { "Backstabber", "Exp Timer" }, disabled, "Only Backstabber and Exp Timer should start disabled.");
+        }
+
         // An existing user's settings don't have a newly shipped built-in such as Taunt Success.
         // The first sync adds it switched on, whatever the user did to other built-ins, and from
         // then on the user's own on/off choice sticks.
@@ -572,7 +590,6 @@ namespace EQtoolsTests
             Assert.IsFalse(trigger.MatchesServer(EQToolShared.Enums.Servers.Green), "Dozekar/Yelinak use the 96% rule on Green, so the 97% rule trigger must not run there.");
             Assert.IsTrue(trigger.MatchesServer(EQToolShared.Enums.Servers.Blue));
             Assert.IsTrue(trigger.MatchesServer(EQToolShared.Enums.Servers.Red));
-            Assert.IsTrue(trigger.MatchesServer(EQToolShared.Enums.Servers.Quarm));
         }
 
         // On Green, Zlandicar keeps the 97% rule while Dozekar/Yelinak get the 91 second 96% rule.

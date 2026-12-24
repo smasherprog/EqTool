@@ -1,4 +1,5 @@
-﻿using EQToolShared.Enums;
+﻿using EQToolApis.Models;
+using EQToolShared.Enums;
 using EQToolShared.HubModels;
 using EQToolShared.Map;
 using Microsoft.AspNetCore.SignalR;
@@ -7,6 +8,8 @@ using System.Diagnostics;
 
 namespace EQToolApis.Hubs
 {
+    // Relays map locations, dragon roars and tombstones for the supported servers only (see
+    // SupportedServers); anything for Red or Quarm is ignored.
     public class PPHub : Hub
     {
         public static readonly ConcurrentDictionary<string, SignalrPlayerV2> connections = new ConcurrentDictionary<string, SignalrPlayerV2>();
@@ -17,6 +20,16 @@ namespace EQToolApis.Hubs
 
         public async Task PlayerLocationEvent(SignalrPlayerV2 playerLocation)
         {
+            if (playerLocation == null)
+            {
+                return;
+            }
+            if (!SupportedServers.IsSupported(playerLocation.Server))
+            {
+                // A player who switched to a Red or Quarm character leaves the zone they were shown in.
+                await RemoveConnectionAsync();
+                return;
+            }
             if (connections.TryGetValue(Context.ConnectionId, out var player))
             {
                 if (player.GroupName != playerLocation.GroupName)
@@ -45,11 +58,19 @@ namespace EQToolApis.Hubs
          
         public async Task JoinServerGroup(Servers servers)
         {
+            if (!SupportedServers.IsSupported(servers))
+            {
+                return;
+            }
             await Groups.AddToGroupAsync(Context.ConnectionId, servers.ToString());
         }
 
         public async Task DragonRoarEvent(SignalRDragonRoar dragonRoar)
         {
+            if (dragonRoar == null || !SupportedServers.IsSupported(dragonRoar.Server))
+            {
+                return;
+            }
             await Clients.Group(dragonRoar.GroupName).SendAsync("DragonRoarEvent", dragonRoar);
         }
 
@@ -57,7 +78,7 @@ namespace EQToolApis.Hubs
         {
             var now = DateTime.UtcNow;
             RemoveExpiredTombstones(now);
-            if (tombstone == null || tombstone.Id == Guid.Empty || string.IsNullOrWhiteSpace(tombstone.Zone) || tombstone.IsExpired(now) || tombstones.Count >= MaxTombstones)
+            if (tombstone == null || !SupportedServers.IsSupported(tombstone.Server) || tombstone.Id == Guid.Empty || string.IsNullOrWhiteSpace(tombstone.Zone) || tombstone.IsExpired(now) || tombstones.Count >= MaxTombstones)
             {
                 return;
             }
@@ -69,7 +90,7 @@ namespace EQToolApis.Hubs
         // the newest tombstone held for that player on that server is cleared.
         public async Task TombstoneRemovedEvent(SignalrTombstone tombstone)
         {
-            if (tombstone == null)
+            if (tombstone == null || !SupportedServers.IsSupported(tombstone.Server))
             {
                 return;
             }
@@ -118,6 +139,13 @@ namespace EQToolApis.Hubs
 
         public override async Task OnDisconnectedAsync(Exception? exception)
         {
+            await RemoveConnectionAsync();
+            _ = base.OnDisconnectedAsync(exception);
+        }
+
+        // Drops this connection's player from its server and zone groups and tells the zone it left.
+        private async Task RemoveConnectionAsync()
+        {
             if (connections.TryRemove(Context.ConnectionId, out var player))
             {
                 await Groups.RemoveFromGroupAsync(Context.ConnectionId, player.Server.ToString());
@@ -125,8 +153,6 @@ namespace EQToolApis.Hubs
                 await Clients.Group(player.GroupName).SendAsync("PlayerDisconnected", player);
                 Debug.WriteLine($"{player.GroupName}, ReceivePlayerLeftZone {player.Name}, {player.Zone}");
             }
-
-            _ = base.OnDisconnectedAsync(exception);
         }
     }
 }

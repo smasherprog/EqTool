@@ -1,6 +1,5 @@
 ﻿@page
 @using EQToolApis.DB;
-@using EQToolShared.Enums;
 @model EQToolApis.Pages.IndexModel
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
 <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
@@ -97,26 +96,22 @@
                             <p class="card-text">
                                 <table>
                                     <tbody>
-                                        @if (item.Server == Servers.Green || item.Server == Servers.Blue)
-                                        {
-                                            <tr>
-                                                <th>Total Actioned Items</th>
-                                                <td>@Model.AllData.ServerData[(int)item.Server].TotalEQTunnelAuctionItems.ToString("n0")</td>
-                                            </tr>
-                                            <tr>
-                                                <th>Total Actions</th>
-                                                <td>@Model.AllData.ServerData[(int)item.Server].TotalEQTunnelMessages.ToString("n0")</td>
-                                            </tr>
-                                            <tr>
-                                                <th>Last Updated</th>
-                                                <td class="mytime" utc="@Model.AllData.ServerData[(int)item.Server].RecentImportTimeStamp.ToString("o")"></td>
-                                            </tr>
-                                            <tr>
-                                                <th>Oldest Import</th>
-                                                <td class="mytime" utc="@Model.AllData.ServerData[(int)item.Server].OldestImportTimeStamp.ToString("o")"></td>
-                                            </tr>
-                                        }
-
+                                        <tr>
+                                            <th>Total Actioned Items</th>
+                                            <td>@Model.AllData.ServerData[(int)item.Server].TotalEQTunnelAuctionItems.ToString("n0")</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Total Actions</th>
+                                            <td>@Model.AllData.ServerData[(int)item.Server].TotalEQTunnelMessages.ToString("n0")</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Last Updated</th>
+                                            <td class="mytime" utc="@Model.AllData.ServerData[(int)item.Server].RecentImportTimeStamp.ToString("o")"></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Oldest Import</th>
+                                            <td class="mytime" utc="@Model.AllData.ServerData[(int)item.Server].OldestImportTimeStamp.ToString("o")"></td>
+                                        </tr>
                                         <tr>
                                             <th>Map Users</th>
                                             <td>@item.PigParsePlayerCount</td>
@@ -137,10 +132,7 @@
                                     </tbody>
                                 </table>
                             </p>
-                            @if (item.Server == Servers.Green || item.Server == Servers.Blue)
-                            {
-                                <a href="/ServerIndex/@item.Server" class="btn btn-success">Prices</a>
-                            }
+                            <a href="/ServerIndex/@item.Server" class="btn btn-success">Prices</a>
                         </div>
                     </div>
                 }

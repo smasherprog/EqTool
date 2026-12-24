@@ -448,8 +448,7 @@ namespace EQTool.Models
             trigger.Servers = new List<EQToolShared.Enums.Servers>
             {
                 EQToolShared.Enums.Servers.Blue,
-                EQToolShared.Enums.Servers.Red,
-                EQToolShared.Enums.Servers.Quarm
+                EQToolShared.Enums.Servers.Red
             };
             trigger.Comments = "61 second 97% rule timer when Zlandicar, Dozekar the Cursed, or Lord Yelinak is FTEed. On Green, Dozekar and Yelinak use the 96% rule instead.";
             return trigger;

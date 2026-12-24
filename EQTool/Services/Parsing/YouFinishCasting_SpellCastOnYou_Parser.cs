@@ -121,6 +121,8 @@ namespace EQTool.Services.Parsing
                 if (foundspell != null)
                 {
                     debugOutput.WriteLine($"{foundspell.name} Message: {line}", OutputType.Spells);
+                    // before the cast event, so the discipline's cooldown is figured at the detected level
+                    DetectFromDiscipline(foundspell, timestamp, line, lineCounter);
                     logEvents.Handle(new SpellCastOnYouEvent
                     {
                         Spell = foundspell,
@@ -133,6 +135,32 @@ namespace EQTool.Services.Parsing
             }
 
             return false;
+        }
+
+        // A discipline's "on you" message means the player used it, so has it: one only a single
+        // class gets gives the class, and the level it's obtained at is a floor on the player's level
+        // (PlayerLevelDetectionHandler only ever raises the level).
+        private void DetectFromDiscipline(Spell spell, DateTime timestamp, string line, int lineCounter)
+        {
+            var player = activePlayer.Player;
+            if (player == null || !P99Disciplines.IsDiscipline(spell.name))
+            {
+                return;
+            }
+
+            var levels = P99Disciplines.Levels(spells, spell.name);
+            var playerClass = player.PlayerClass;
+            if (levels.Count == 1)
+            {
+                playerClass = levels.Keys.First();
+                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = playerClass.Value });
+            }
+
+            var level = P99Disciplines.LevelObtained(levels, playerClass);
+            if (level.HasValue)
+            {
+                logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = level.Value });
+            }
         }
     }
 }
