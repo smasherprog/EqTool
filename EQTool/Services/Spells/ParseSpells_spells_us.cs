@@ -178,7 +178,7 @@ namespace EQTool.Services
             var spellsfile = new FileInfo(Paths.Combine(settings.DefaultEqDirectory, spellfile));
             if (spellsfile.Exists)
             {
-                var spellCacheName = $"SpellCache{servers}_3";
+                var spellCacheName = $"SpellCache{servers}_4";
                 if (!isdebug)
                 {
                     spellCacheName = new string(spellCacheName.Where(a => char.IsLetterOrDigit(a)).ToArray()) + ".json";
@@ -244,12 +244,11 @@ namespace EQTool.Services
                         continue;
                     }
 
-                    if (spell.name == "Defensive Discipline")
+                    // The log shows these with "..", which the cast-on-you parser trims to one period
+                    // (Defensive's "You assume a defensive fighting style.." and Puretone's).
+                    if (P99Disciplines.IsDiscipline(spell.name) && spell.cast_on_you.EndsWith(".."))
                     {
-                        if (spell.cast_on_you.EndsWith(".."))
-                        {
-                            spell.cast_on_you = spell.cast_on_you.Replace("..", ".");
-                        }
+                        spell.cast_on_you = spell.cast_on_you.Substring(0, spell.cast_on_you.Length - 1);
                     }
 
                     if (spell.name.StartsWith("Primal Essence"))

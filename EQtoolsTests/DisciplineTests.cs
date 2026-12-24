@@ -244,6 +244,52 @@ namespace EQtoolsTests
             Assert.AreEqual(67, Cooldown("Holyforge Discipline").TotalDuration.TotalMinutes);
         }
 
+        // Each of your disciplines starts an overlay countdown bar, named for it, as long as it lasts.
+        [TestMethod]
+        public void EveryDisciplineYouUseStartsAnOverlayCountdown()
+        {
+            var bars = new List<TimerBarEvent>();
+            container.Resolve<LogEvents>().TimerBarEvent += (s, e) => bars.Add(e);
+
+            var failures = new List<string>();
+            foreach (var (name, _, levels) in Funcamp)
+            {
+                bars.Clear();
+                player.Player.PlayerClass = levels[0].Class;
+                player.Player.Level = 60;
+                var spell = Discipline(name);
+                // the log shows these two with "..", as the spell file has them
+                var line = name == "Defensive Discipline" || name == "Puretone Discipline" ? spell.cast_on_you + "." : spell.cast_on_you;
+                logParser.Push(line, DateTime.Now);
+
+                var expected = P99Disciplines.Duration(name) ?? TimeSpan.FromSeconds(SpellDurations.GetDuration_inSeconds(spell, levels[0].Class, 60));
+                var bar = bars.SingleOrDefault(a => a.Name == name);
+                if (bar == null)
+                {
+                    failures.Add($"{name}: no bar for '{line}'" + (bars.Any() ? $" (got {string.Join(", ", bars.Select(a => a.Name))})" : string.Empty));
+                }
+                else if (bar.TotalSeconds != (int)expected.TotalSeconds)
+                {
+                    failures.Add($"{name}: {bar.TotalSeconds}s, expected {expected.TotalSeconds}s");
+                }
+            }
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        // Another player's discipline gets a timer in the spells window, but no overlay bar.
+        [TestMethod]
+        public void AnothersDisciplineHasNoOverlayCountdown()
+        {
+            var bars = new List<TimerBarEvent>();
+            container.Resolve<LogEvents>().TimerBarEvent += (s, e) => bars.Add(e);
+            player.Player.PlayerClass = PlayerClasses.Cleric;
+            player.Player.Level = 60;
+            logParser.Push("jobob assumes an evasive fighting style.", DateTime.Now);
+
+            Assert.AreEqual("Evasive Discipline (jobob)", Active.Name);
+            Assert.IsEmpty(bars);
+        }
+
         // Resistant lasts 5 minutes on P99; the spell file's first entry still has the old 1 minute.
         [TestMethod]
         public void ResistantUsesTheP99Duration()

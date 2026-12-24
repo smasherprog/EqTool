@@ -45,7 +45,7 @@ Features:
 <li>The following Audio/Visual alerts are also available: <br/>FTE (includes Guild)<br/> Root Break<br/> Bard swarm/hit counts<br/> Death Loop<br/> and <b>CH Chain</b></li>
 <li>Trigger editor quality of life: triggers can be restricted to a specific zone, colors are curated to stay readable on the overlay, and the Test box auto-generates a log line that fires the trigger so you can try it instantly.</li>
 <li>Timers on map for easy TOD tracking!</li>
-<li>All P99 disciplines (melee and hybrid) show in the timers window with their P99 durations, and their cooldowns shorten with level the way P99's do.</li>
+<li>All P99 disciplines (melee and hybrid) show in the timers window with their P99 durations, and their cooldowns shorten with level the way P99's do. Your own also count down in the overlay until they end.</li>
 <li>Pricing information in Mob info window.</li>
 <li>Save spells cast on you when you log out so when you log back in they resume counter!</li>
 <li>Raid Mod Detection: When the program detects that you are in a raid, the triggers window gets slimmed down. It will switch to show information specific to your class. For example, if you are a cleric, it will only show buffs that clerics can cast on others and your buffs. This makes the window actually useful on raids now. When raid mode is detected, the color of the triggers window switches to red indicated it is on. There is a checkbox in the settings window to disable this functionality.</li>

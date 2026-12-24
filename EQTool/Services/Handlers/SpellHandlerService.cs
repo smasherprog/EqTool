@@ -201,19 +201,21 @@ namespace EQTool.Services.Handlers
                 var spellduration = P99Disciplines.Duration(spellname)
                     ?? TimeSpan.FromSeconds(SpellDurations.GetDuration_inSeconds(spell, activePlayer.Player?.PlayerClass, activePlayer.Player?.Level));
                 spellduration = spellduration.Add(TimeSpan.FromMilliseconds(delayOffset));
-                if (isDiscipline && targetName == EQSpells.SpaceYou)
-                {
-                    logEvents.Handle(new TimerBarEvent
-                    {
-                        Name = spell.name,
-                        TotalSeconds = (int)spellduration.TotalSeconds
-                    });
-                }
                 if (spellduration.TotalSeconds > 0 && isDiscipline)
                 {
                     // an active discipline always goes in the Custom Timer group, whoever used it; its cooldown
                     // stays with the person who used it (above). Another's carries their name to keep it apart from yours.
                     var isYou = targetName == EQSpells.SpaceYou;
+                    if (isYou)
+                    {
+                        // only your own also counts down in the overlay, until it's done
+                        logEvents.Handle(new TimerBarEvent
+                        {
+                            Name = spellname,
+                            TotalSeconds = (int)spellduration.TotalSeconds,
+                            BarColor = Brushes.Orange
+                        });
+                    }
                     spellWindowViewModel.TryAdd(new DisciplineTimerViewModel
                     {
                         IsYou = isYou,

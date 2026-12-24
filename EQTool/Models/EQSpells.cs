@@ -234,7 +234,9 @@ namespace EQTool.Models
                 {
                     if (_CastOnYouSpells.TryGetValue(mappedspell.cast_on_you, out var innerval))
                     {
-                        if (!(mappedspell.Classes.Any() && mappedspell.SpellType == SpellType.Self))
+                        // a discipline always goes in, so an NPC spell sharing its message ("Whirlwind" with
+                        // Whirlwind Discipline's) can't hide it; MatchClosestLevelToSpell prefers the one with classes
+                        if (!(mappedspell.Classes.Any() && mappedspell.SpellType == SpellType.Self) || P99Disciplines.IsDiscipline(mappedspell.name))
                         {
                             _CastOnYouSpells[mappedspell.cast_on_you].Add(mappedspell);
                         }
