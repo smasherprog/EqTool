@@ -89,15 +89,16 @@ namespace EQTool.Services
             UITimer.Enabled = true;
         }
 
-        public void Push(string line)
+        // isTest is for made-up lines from the settings window's Test buttons, see BaseLogParseEvent.IsTest.
+        public void Push(string line, bool isTest = false)
         {
             appDispatcher.DispatchUI(() =>
             {
-                MainRun(line);
+                MainRun(line, isTest);
             });
         }
 
-        public void Push(string message, DateTime datetime)
+        public void Push(string message, DateTime datetime, bool isTest = false)
         {
             var logtext = message?.Trim();
             if (string.IsNullOrWhiteSpace(logtext))
@@ -110,10 +111,10 @@ namespace EQTool.Services
                 var d = datetime;
                 logtext = "[" + d.ToString(format, CultureInfo.InvariantCulture) + "] " + logtext;
             }
-            Push(logtext);
+            Push(logtext, isTest);
         }
 
-        private void MainRun(string line1)
+        private void MainRun(string line1, bool isTest)
         {
             if (line1 == null || line1.Length < 27)
             {
@@ -130,7 +131,7 @@ namespace EQTool.Services
                 return;
             }
 
-            if (message.StartsWith("You"))
+            if (message.StartsWith("You") && !isTest)
             {
                 LastYouActivity = DateTime.Now;
             }
@@ -148,15 +149,15 @@ namespace EQTool.Services
 
             foreach (var handler in eqLogParsers)
             {
-                if (handler.Handle(message, timestamp, LineCounter))
+                if (handler.Handle(message, timestamp, LineCounter, isTest))
                 {
                     Debug.WriteLine($"--Handled by {handler.GetType().Name}: {line1}");
-                    lineParser.Handle(message, timestamp, LineCounter);
+                    lineParser.Handle(message, timestamp, LineCounter, isTest);
                     return;
                 }
             }
 
-            lineParser.Handle(message, timestamp, LineCounter);
+            lineParser.Handle(message, timestamp, LineCounter, isTest);
 #if !(DEBUG || TEST)
             }
             catch (Exception e)
@@ -215,7 +216,7 @@ namespace EQTool.Services
                     {
                         foreach (var line in chunk)
                         {
-                            MainRun(line);
+                            MainRun(line, isTest: false);
                         }
                     });
                 }

@@ -19,9 +19,9 @@ namespace EQTool.Services.Parsing
             this.debugOutput = debugOutput;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var e = MatchWornOffOther(line, timestamp, lineCounter);
+            var e = MatchWornOffOther(line, timestamp, lineCounter, isTest);
             if (e != null)
             {
                 debugOutput.WriteLine($"Spell: {e.SpellName}, Line: {line}", OutputType.Spells);
@@ -31,7 +31,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public SpellWornOffOtherEvent MatchWornOffOther(string line, DateTime timestamp, int lineCounter)
+        public SpellWornOffOtherEvent MatchWornOffOther(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             // return value
             SpellWornOffOtherEvent rv = null;
@@ -45,6 +45,7 @@ namespace EQTool.Services.Parsing
                     TimeStamp = timestamp,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     SpellName = match.Groups["spell_name"].Value
                 };
             }

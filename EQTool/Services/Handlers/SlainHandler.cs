@@ -27,8 +27,8 @@ namespace EQTool.Services.Handlers
             "Sister of the Spire"
         };
 
-        private string Victim = string.Empty;
-        private string Killer = string.Empty;
+        // A kill logs its slain, faction and experience messages in that order, on lines right after each
+        // other. Together they are one death, so this keeps what the current kill has logged so far.
         private readonly List<string> FactionMessages = new List<string>();
         private bool ExpMessage = false;
         private int LineNumber = -100;//just some value that can never exist
@@ -52,41 +52,13 @@ namespace EQTool.Services.Handlers
             logEvents.ExpGainedEvent += LogEvents_ExperienceGainedEvent;
             logEvents.BeforePlayerChangedEvent += LogEvents_PayerChangedEvent;
             logEvents.LineEvent += LogEvents_LineEvent;
-            logEvents.CommsEvent += LogEvents_CommsEvent;
-        }
-
-        private void LogEvents_CommsEvent(object sender, CommsEvent e)
-        {
-            if (e.TheChannel == CommsEvent.Channel.SAY && MasterNPCList.NPCs.Contains(e.Sender))
-            {
-                //Reset();
-            }
         }
 
         private void LogEvents_LineEvent(object sender, LineEvent e)
         {
-            if (e.LineCounter == LineNumber)
+            if (e.LineCounter - 1 == LineNumber)
             {
-                return;
-            }
-            else if (e.LineCounter - 1 == LineNumber)
-            {
-                if (AlreadyEmitted)
-                {
-                    Reset();
-                }
-                else if (ExpMessage || FactionMessages.Any())
-                {
-                    DoEvent(new ConfirmedDeathEvent
-                    {
-                        Killer = Killer,
-                        Victim = Victim,
-                        Line = e.Line,
-                        LineCounter = e.LineCounter,
-                        TimeStamp = e.TimeStamp,
-                    }, true);
-                    Reset();
-                }
+                EndKill(e);
             }
         }
 
@@ -98,57 +70,47 @@ namespace EQTool.Services.Handlers
         private void Reset()
         {
             LineNumber = -100;
-            Killer = Victim = string.Empty;
             FactionMessages.Clear();
             ExpMessage = AlreadyEmitted = false;
         }
 
-        private void LogEvents_ExperienceGainedEvent(object sender, ExpGainedEvent e)
+        // The current kill has logged everything, as e is the first line after it. A kill whose slain
+        // message wasn't seen (it was too far away) is only known by its other messages.
+        private void EndKill(BaseLogParseEvent e)
         {
-            Victim = "Exp Slain";
-            Killer = EQSpells.You;
-            if (ExpMessage)
+            if (!AlreadyEmitted && (ExpMessage || FactionMessages.Any()))
             {
                 DoEvent(new ConfirmedDeathEvent
                 {
-                    Killer = Killer,
-                    Victim = Victim,
+                    Killer = EQSpells.You,
+                    Victim = ExpMessage ? "Exp Slain" : "Faction Slain",
                     Line = e.Line,
                     LineCounter = e.LineCounter,
                     TimeStamp = e.TimeStamp,
+                    IsTest = e.IsTest,
                 }, true);
-                Reset();
-                AlreadyEmitted = true;
             }
-            Victim = "Exp Slain";
-            Killer = EQSpells.You;
-            LineNumber = e.LineCounter;
+            Reset();
+        }
+
+        private void LogEvents_ExperienceGainedEvent(object sender, ExpGainedEvent e)
+        {
+            if (ExpMessage)
+            {
+                EndKill(e);
+            }
             ExpMessage = true;
+            LineNumber = e.LineCounter;
         }
 
         private void LogEvents_FactionEvent(object sender, FactionEvent e)
         {
-            LineNumber = e.LineCounter;
-            Victim = "Faction Slain";
-            Killer = EQSpells.You;
-
             if ((FactionMessages.Any() && FactionMessages[0] == e.Line) || FactionMessages.Count == 6)
             {
-                DoEvent(new ConfirmedDeathEvent
-                {
-                    Killer = Killer,
-                    Victim = Victim,
-                    Line = e.Line,
-                    LineCounter = e.LineCounter,
-                    TimeStamp = e.TimeStamp,
-                }, true);
-                Reset();
+                EndKill(e);
             }
-            LineNumber = e.LineCounter;
-            Victim = "Faction Slain";
-            Killer = EQSpells.You;
             FactionMessages.Add(e.Line);
-
+            LineNumber = e.LineCounter;
         }
 
         private void LogEvents_SlainEvent(object sender, SlainEvent e)
@@ -158,33 +120,40 @@ namespace EQTool.Services.Handlers
                 return;
             }
 
-            Victim = e.Victim;
-            Killer = e.Killer;
+            // A player's death gives no faction or experience, so messages around it are from another kill.
+            if (!IsPlayerDeath(e))
+            {
+                if (AlreadyEmitted)
+                {
+                    EndKill(e);
+                }
+                AlreadyEmitted = true;
+            }
             LineNumber = e.LineCounter;
             DoEvent(new ConfirmedDeathEvent
             {
-                Killer = Killer,
-                Victim = Victim,
+                Killer = e.Killer,
+                Victim = e.Victim,
                 Line = e.Line,
                 LineCounter = e.LineCounter,
                 TimeStamp = e.TimeStamp,
+                IsTest = e.IsTest,
             }, false);
-            AlreadyEmitted = true;
+        }
+
+        // Players that /who hasn't shown yet are told apart by their name: only letters, and no NPC has it.
+        private bool IsPlayerDeath(SlainEvent e)
+        {
+            return e.Killer != EQSpells.You &&
+                (playerTrackerService.IsPlayer(e.Victim) || (e.Victim.All(char.IsLetter) && !MasterNPCList.NPCs.Contains(e.Victim)));
         }
 
         private int deathcounter = 1;
 
         public void DoEvent(ConfirmedDeathEvent e, bool guess)
         {
-            fightHistory.Remove(Victim, e.TimeStamp);
-            logEvents.Handle(new ConfirmedDeathEvent
-            {
-                Killer = Killer,
-                Victim = Victim,
-                Line = e.Line,
-                LineCounter = e.LineCounter,
-                TimeStamp = e.TimeStamp,
-            });
+            fightHistory.Remove(e.Victim, e.TimeStamp);
+            logEvents.Handle(e);
             var isnpc = MasterNPCList.NPCs.Contains(e.Victim);
             if (playerTrackerService.IsPlayer(e.Victim) || (!isnpc && !guess))
             {

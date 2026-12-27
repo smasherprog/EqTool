@@ -19,19 +19,19 @@ namespace EQTool.Services.Parsing
             this.debugOutput = debugOutput;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (!line.StartsWith(youForget))
                 return false;
 
             var spell = line.Replace(youForget, string.Empty).Trim(' ', '.');
             debugOutput.WriteLine($"Message: {line}", OutputType.Spells);
-            logEvents.Handle(new YouForgetEvent { SpellName = spell, Line = line, TimeStamp = timestamp, LineCounter = lineCounter });
+            logEvents.Handle(new YouForgetEvent { SpellName = spell, Line = line, TimeStamp = timestamp, LineCounter = lineCounter, IsTest = isTest });
             
             if (spells.AllSpells.TryGetValue(spell, out var foundSpell) && foundSpell.Classes.Count == 1)
             {
-                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = foundSpell.Classes.FirstOrDefault().Key });
-                logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = foundSpell.Classes.FirstOrDefault().Value });
+                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = foundSpell.Classes.FirstOrDefault().Key, IsTest = isTest });
+                logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = foundSpell.Classes.FirstOrDefault().Value, IsTest = isTest });
             }
 
             return true;

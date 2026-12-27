@@ -21,7 +21,7 @@ using System.Windows;
 // COM, set the ComVisible attribute to true on that type.
 [assembly: ComVisible(false)]
 
-// The SDK normally generates this from the net10.0-windows target, but this project keeps its
+// The SDK normally generates this from the net11.0-windows target, but this project keeps its
 // attributes in this file (GenerateAssemblyInfo is off), so it has to be declared here.
 [assembly: SupportedOSPlatform("windows")]
 

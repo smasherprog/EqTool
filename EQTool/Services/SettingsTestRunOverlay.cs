@@ -29,45 +29,50 @@ namespace EQTool.Services
             actions[(int)overlayType]?.Invoke();
         }
 
+        private void PushTest(string line)
+        {
+            logParser.Push(line, DateTime.Now, isTest: true);
+        }
+
         private void RandomRollEvent()
         {
             var random = new Random();
             var randomgroup = random.Next(100, 1000);
             var r = random.Next(0, randomgroup);
 
-            logParser.Push("**A Magic Die is rolled by Whitewitch.", DateTime.Now);
-            logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+            PushTest("**A Magic Die is rolled by Whitewitch.");
+            PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             r = random.Next(0, randomgroup);
-            logParser.Push("**A Magic Die is rolled by Huntor.", DateTime.Now);
-            logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+            PushTest("**A Magic Die is rolled by Huntor.");
+            PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             r = random.Next(0, randomgroup);
-            logParser.Push("**A Magic Die is rolled by Vasanle.", DateTime.Now);
-            logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+            PushTest("**A Magic Die is rolled by Vasanle.");
+            PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             r = random.Next(0, randomgroup);
-            logParser.Push("**A Magic Die is rolled by Sanare.", DateTime.Now);
-            logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+            PushTest("**A Magic Die is rolled by Sanare.");
+            PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             r = random.Next(0, randomgroup);
-            logParser.Push("**A Magic Die is rolled by Sanare.", DateTime.Now);
-            logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+            PushTest("**A Magic Die is rolled by Sanare.");
+            PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             r = random.Next(0, randomgroup);
-            logParser.Push("**A Magic Die is rolled by Stigeon.", DateTime.Now);
-            logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+            PushTest("**A Magic Die is rolled by Stigeon.");
+            PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             var playername = activePlayer?.Player?.Name;
             if (!string.IsNullOrWhiteSpace(playername))
             {
                 r = random.Next(0, randomgroup);
-                logParser.Push($"**A Magic Die is rolled by {playername}.", DateTime.Now);
-                logParser.Push($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.", DateTime.Now);
+                PushTest($"**A Magic Die is rolled by {playername}.");
+                PushTest($"**It could have been any number from 0 to {randomgroup}, but this time it turned up a {r}.");
             }
         }
         private void DeathLoopEvent()
         {
             activePlayer.Player.DeathLoopOverlay = true;
             activePlayer.Player.DeathLoopAudio = true;
-            logParser.Push("You have been slain by a brigand!", DateTime.Now);
-            logParser.Push("You have been slain by a brigand!", DateTime.Now);
-            logParser.Push("You have been slain by a brigand!", DateTime.Now);
-            logParser.Push("You have been slain by a brigand!", DateTime.Now);
+            PushTest("You have been slain by a brigand!");
+            PushTest("You have been slain by a brigand!");
+            PushTest("You have been slain by a brigand!");
+            PushTest("You have been slain by a brigand!");
         }
 
         private void AfkAttackedEvent()
@@ -76,7 +81,7 @@ namespace EQTool.Services
             activePlayer.Player.AfkAttackedOverlay = true;
             // The alert only fires while eqgame is not focused, which is the case when
             // testing from the settings window.
-            logParser.Push("a giant rat hits YOU for 15 points of damage.", DateTime.Now);
+            PushTest("a giant rat hits YOU for 15 points of damage.");
         }
     }
 }

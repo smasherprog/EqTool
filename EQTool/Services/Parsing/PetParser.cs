@@ -41,11 +41,11 @@ namespace EQTool.Services.Parsing
         }
 
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var rv = false;
 
-            var petEvent = Match(line, timestamp, lineCounter);
+            var petEvent = Match(line, timestamp, lineCounter, isTest);
             if (petEvent != null)
             {
                 logEvents.Handle(petEvent);
@@ -54,7 +54,7 @@ namespace EQTool.Services.Parsing
             return rv;
         }
 
-        private PetEvent Match(string line, DateTime timestamp, int lineCounter, PetEvent.PetIncident petIncident)
+        private PetEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest, PetEvent.PetIncident petIncident)
         {
             var match = regexPatches[(int)petIncident].Match(line);
             if (match.Success)
@@ -64,6 +64,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     PetName = match.Groups["pet_name"].Value,
                     LeaderName = match.Groups["leader_name"].Value,
                     Incident = petIncident
@@ -73,7 +74,7 @@ namespace EQTool.Services.Parsing
             return null;
         }
 
-        public PetEvent Match(string line, DateTime timestamp, int lineCounter)
+        public PetEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (patternPetNotThere == line)
             {
@@ -82,6 +83,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     PetName = "None",
                     Incident = PetEvent.PetIncident.NONE
                 };
@@ -89,7 +91,7 @@ namespace EQTool.Services.Parsing
 
             foreach (var item in PetEventTypes)
             {
-                var match = Match(line, timestamp, lineCounter, item);
+                var match = Match(line, timestamp, lineCounter, isTest, item);
                 if (match != null)
                 {
                     return match;

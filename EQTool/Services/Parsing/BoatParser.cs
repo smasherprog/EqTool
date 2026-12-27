@@ -13,7 +13,7 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             foreach (var item in Zones.Boats)
             {
@@ -23,6 +23,7 @@ namespace EQTool.Services.Parsing
                     {
                         Line = line,
                         LineCounter = lineCounter,
+                        IsTest = isTest,
                         TimeStamp = timestamp,
                         StartPoint = item.StartPoint,
                         Boat = item.Boat

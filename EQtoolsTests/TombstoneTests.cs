@@ -51,8 +51,8 @@ namespace EQtoolsTests
         public void ResurrectionParserMatches()
         {
             var parser = container.Resolve<ResurrectionParser>();
-            Assert.IsNotNull(parser.Match("You regain some experience from resurrection.", DateTime.Now, 0));
-            Assert.IsNull(parser.Match("You gain experience!!", DateTime.Now, 0));
+            Assert.IsNotNull(parser.Match("You regain some experience from resurrection.", DateTime.Now, 0, false));
+            Assert.IsNull(parser.Match("You gain experience!!", DateTime.Now, 0, false));
         }
 
         [TestMethod]

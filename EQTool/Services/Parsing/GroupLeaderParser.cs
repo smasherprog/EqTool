@@ -23,11 +23,11 @@ namespace EQTool.Services.Parsing
         }
 
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             bool rv = false;
 
-            GroupLeaderEvent groupLeaderEvent = Match(line, timestamp, lineCounter);
+            GroupLeaderEvent groupLeaderEvent = Match(line, timestamp, lineCounter, isTest);
             if (groupLeaderEvent != null)
             {
                 logEvents.Handle(groupLeaderEvent);
@@ -37,7 +37,7 @@ namespace EQTool.Services.Parsing
             return rv;
         }
 
-        public GroupLeaderEvent Match(string line, DateTime timestamp, int lineCounter)
+        public GroupLeaderEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             GroupLeaderEvent rv = null;
 
@@ -50,6 +50,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     GroupLeaderName = match.Groups["group_leader"].Value
                 };
             }
@@ -63,6 +64,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     GroupLeaderName = "You"
                 };
             }
@@ -76,6 +78,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     GroupLeaderName = match.Groups["group_leader"].Value
                 };
             }
@@ -88,6 +91,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     GroupLeaderName = "None"
                 };
             }

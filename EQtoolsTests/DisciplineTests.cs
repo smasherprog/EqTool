@@ -327,11 +327,11 @@ namespace EQtoolsTests
 
             if (camped)
             {
-                logEvents.Handle(new CampEvent { TimeStamp = DateTime.Now });
+                logEvents.Handle(new CampEvent { TimeStamp = DateTime.Now, IsTest = false });
             }
             else
             {
-                logEvents.Handle(new BeforePlayerChangedEvent { TimeStamp = DateTime.Now });
+                logEvents.Handle(new BeforePlayerChangedEvent { TimeStamp = DateTime.Now, IsTest = false });
             }
 
             Assert.IsFalse(spellWindowViewModel.SpellList.Any(a => a.Name.Contains("Discipline")));

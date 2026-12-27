@@ -66,12 +66,22 @@ namespace EQTool.Services.Handlers
 
         private void LogEvents_PlayerLocationEvent(object sender, PlayerLocationEvent e)
         {
+            if (e.IsTest)
+            {
+                return;
+            }
+
             lastLocation = e.Location;
             lastLocationZone = Zones.TranslateToMapName(activePlayer?.Player?.Zone);
         }
 
         private void LogEvents_YouZonedEvent(object sender, YouZonedEvent e)
         {
+            if (e.IsTest)
+            {
+                return;
+            }
+
             // /who also raises this event without the player moving, so only forget the location
             // when the player really entered a zone or the zone is a different one.
             if (e.Line?.StartsWith("You have entered ") == true || Zones.TranslateToMapName(e.ShortName) != lastLocationZone)
@@ -87,7 +97,7 @@ namespace EQTool.Services.Handlers
 
         private void LogEvents_SlainEvent(object sender, SlainEvent e)
         {
-            if (e.Victim != EQSpells.You)
+            if (e.Victim != EQSpells.You || e.IsTest)
             {
                 return;
             }
@@ -127,7 +137,7 @@ namespace EQTool.Services.Handlers
         private void LogEvents_YouResurrectedEvent(object sender, YouResurrectedEvent e)
         {
             var player = activePlayer?.Player;
-            if (string.IsNullOrWhiteSpace(player?.Name))
+            if (string.IsNullOrWhiteSpace(player?.Name) || e.IsTest)
             {
                 return;
             }

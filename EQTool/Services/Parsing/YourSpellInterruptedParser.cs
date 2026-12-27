@@ -15,12 +15,12 @@ namespace EQTool.Services.Parsing
             this.debugOutput = debugOutput;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line == YouSpellisInterrupted)
             {
                 debugOutput.WriteLine($"Message: {line}", OutputType.Spells);
-                logEvents.Handle(new YourSpellInterruptedEvent { Line = line, TimeStamp = timestamp, LineCounter = lineCounter });
+                logEvents.Handle(new YourSpellInterruptedEvent { Line = line, TimeStamp = timestamp, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             return false;

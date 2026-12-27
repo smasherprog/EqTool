@@ -17,9 +17,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var m = FactionParse(line, timestamp, lineCounter);
+            var m = FactionParse(line, timestamp, lineCounter, isTest);
             if (m != null)
             {
                 logEvents.Handle(m);
@@ -28,7 +28,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        private FactionEvent FactionParse(string line, DateTime timestamp, int lineCounter)
+        private FactionEvent FactionParse(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line.StartsWith(FactionStartMessage))
             {
@@ -51,7 +51,7 @@ namespace EQTool.Services.Parsing
                 {
                     factionstatus = FactionStatus.CouldNotGetWorse;
                 }
-                return new FactionEvent { Faction = faction, FactionStatus = factionstatus, TimeStamp = timestamp, Line = line, LineCounter = lineCounter };
+                return new FactionEvent { Faction = faction, FactionStatus = factionstatus, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest };
             }
 
             return null;

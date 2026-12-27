@@ -88,7 +88,7 @@ namespace EQTool.ViewModels
                         }
                         if (Player != null && tempplayer != Player)
                         {
-                            logEvents.Handle(new BeforePlayerChangedEvent { TimeStamp = DateTime.Now });
+                            logEvents.Handle(new BeforePlayerChangedEvent { TimeStamp = DateTime.Now, IsTest = false });
                         }
                         playerchanged = tempplayer != Player;
                         if (tempplayer == null)
@@ -107,7 +107,7 @@ namespace EQTool.ViewModels
                     }
                     if (playerchanged && Player != null)
                     {
-                        logEvents.Handle(new AfterPlayerChangedEvent { TimeStamp = DateTime.Now });
+                        logEvents.Handle(new AfterPlayerChangedEvent { TimeStamp = DateTime.Now, IsTest = false });
                     }
                 });
             }

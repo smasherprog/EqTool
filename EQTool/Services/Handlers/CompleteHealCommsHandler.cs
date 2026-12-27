@@ -21,7 +21,7 @@ namespace EQTool.Services.Parsing
                 return;
             }
 
-            var m = ChCheck(e.Sender, e.Content, e.TimeStamp);
+            var m = ChCheck(e.Sender, e.Content, e.TimeStamp, e.IsTest);
             if (m != null)
             {
                 logEvents.Handle(m);
@@ -31,7 +31,7 @@ namespace EQTool.Services.Parsing
         private readonly Regex rchregex = new Regex(@"\bCH\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private readonly Regex cleanSpacesRegex = new Regex(@"\s{2,}", RegexOptions.Compiled);
 
-        public CompleteHealEvent ChCheck(string sender, string line, DateTime timestamp)
+        public CompleteHealEvent ChCheck(string sender, string line, DateTime timestamp, bool isTest)
         {
             var chwordfound = " ch ";
             var chindex = line.IndexOf(chwordfound, System.StringComparison.OrdinalIgnoreCase);
@@ -172,7 +172,8 @@ namespace EQTool.Services.Parsing
                     Position = position,
                     Recipient = recipient?.Trim(),
                     Tag = tag,
-                    TimeStamp = timestamp
+                    TimeStamp = timestamp,
+                    IsTest = isTest
                 };
                 if (ret.Caster.Contains(" "))
                 {

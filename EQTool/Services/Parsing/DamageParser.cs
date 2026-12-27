@@ -108,7 +108,7 @@ namespace EQTool.Services.Parsing
             return pending.PetName;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (heldDamageShieldHit != null)
             {
@@ -118,7 +118,7 @@ namespace EQTool.Services.Parsing
                 logEvents.Handle(held);
             }
 
-            var de = Match(line, timestamp, lineCounter);
+            var de = Match(line, timestamp, lineCounter, isTest);
             if (de != null)
             {
                 de.LineCounter = lineCounter;
@@ -209,7 +209,7 @@ namespace EQTool.Services.Parsing
             };
         }
 
-        public DamageEvent Match(string line, DateTime timestamp, int lineCounter)
+        public DamageEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line == bowDoubleDamageMessage)
             {
@@ -252,6 +252,7 @@ namespace EQTool.Services.Parsing
                 {
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     TimeStamp = timestamp,
                     TargetName = match.Groups["target_name"].Value,
                     AttackerName = "You",
@@ -265,7 +266,7 @@ namespace EQTool.Services.Parsing
                 {
                     if (rv.DamageType == "backstab")
                     {
-                        logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, Line = line, PlayerClass = PlayerClasses.Rogue });
+                        logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, Line = line, PlayerClass = PlayerClasses.Rogue, IsTest = isTest });
                     }
                 }
 
@@ -280,6 +281,7 @@ namespace EQTool.Services.Parsing
                 {
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     TimeStamp = timestamp,
                     TargetName = match.Groups["target_name"].Value,
                     LevelGuess = null,
@@ -297,6 +299,7 @@ namespace EQTool.Services.Parsing
                 {
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     TimeStamp = timestamp,
                     TargetName = match.Groups["target_name"].Value,
                     AttackerName = match.Groups["attacker_name"].Value,
@@ -315,6 +318,7 @@ namespace EQTool.Services.Parsing
                 {
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     TimeStamp = timestamp,
                     TargetName = match.Groups["target_name"].Value,
                     AttackerName = match.Groups["attacker_name"].Value,
@@ -344,6 +348,7 @@ namespace EQTool.Services.Parsing
                 {
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     TimeStamp = timestamp,
                     TargetName = targetName,
                     AttackerName = TakePetProcAttacker(targetName, timestamp, lineCounter) ?? "You",

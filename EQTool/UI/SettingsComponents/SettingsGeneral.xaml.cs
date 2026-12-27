@@ -465,7 +465,7 @@ namespace EQTool.UI.SettingsComponents
                         catch (FormatException)
                         {
                         }
-                        var match = damageLogParser.Match(message, timestamp, linecounter++);
+                        var match = damageLogParser.Match(message, timestamp, linecounter++, isTest: true);
                         if (match != null)
                         {
                             fightlist.Add(new KeyValuePair<string, DamageEvent>(item, match));

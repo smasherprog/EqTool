@@ -12,13 +12,14 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             logEvents.Handle(new LineEvent
             {
                 TimeStamp = timestamp,
                 Line = line,
-                LineCounter = lineCounter
+                LineCounter = lineCounter,
+                IsTest = isTest
             });
             return true;
         }

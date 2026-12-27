@@ -161,7 +161,7 @@ namespace EQTool.UI.SettingsComponents
             }
             try
             {
-                logParser.Push(line, DateTime.Now);
+                logParser.Push(line, DateTime.Now, isTest: true);
             }
             finally
             {

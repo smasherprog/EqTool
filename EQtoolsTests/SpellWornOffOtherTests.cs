@@ -28,7 +28,7 @@ namespace EQtoolsTests
         [DataRow("Your Selo`s Consonant Chain spell has worn off.", "Selo`s Consonant Chain")]
         public void SpellNameWithApostrophe(string line, string spellName)
         {
-            var e = parser.MatchWornOffOther(line, DateTime.Now, 0);
+            var e = parser.MatchWornOffOther(line, DateTime.Now, 0, false);
 
             Assert.IsNotNull(e);
             Assert.AreEqual(spellName, e.SpellName);
@@ -39,7 +39,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var line = "Your Venom of the Snake spell has worn off.";
-            var e = parser.MatchWornOffOther(line, now, 0);
+            var e = parser.MatchWornOffOther(line, now, 0, false);
 
             Assert.IsNotNull(e);
             Assert.AreEqual(now, e.TimeStamp);
@@ -65,7 +65,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var line = "Your Boil Blood spell has worn off.";
-            var e = parser.MatchWornOffOther(line, now, 0);
+            var e = parser.MatchWornOffOther(line, now, 0, false);
 
             Assert.IsNotNull(e);
             Assert.AreEqual(now, e.TimeStamp);
@@ -78,7 +78,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var line = "Your Fear spell has worn off.";
-            var e = parser.MatchWornOffOther(line, now, 0);
+            var e = parser.MatchWornOffOther(line, now, 0, false);
 
             Assert.IsNotNull(e);
             Assert.AreEqual(now, e.TimeStamp);

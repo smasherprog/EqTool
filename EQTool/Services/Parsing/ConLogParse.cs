@@ -25,12 +25,12 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var m = ConMatch(line);
             if (!string.IsNullOrWhiteSpace(m))
             {
-                logEvents.Handle(new ConEvent { Name = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter });
+                logEvents.Handle(new ConEvent { Name = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             return false;

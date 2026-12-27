@@ -13,12 +13,12 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var m = MatchLevel(line);
             if (m.HasValue)
             {
-                logEvents.Handle(new PlayerLevelDetectionEvent { PlayerLevel = m.Value, Line = line, TimeStamp = timestamp, LineCounter = lineCounter });
+                logEvents.Handle(new PlayerLevelDetectionEvent { PlayerLevel = m.Value, Line = line, TimeStamp = timestamp, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             return false;

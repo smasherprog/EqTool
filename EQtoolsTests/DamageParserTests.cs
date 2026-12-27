@@ -24,7 +24,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "Vebanab slices a willowisp for 56 points of damage.";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("Vebanab", match.AttackerName);
@@ -38,7 +38,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void DamageLogParser_GuildChatIsNotDamage()
         {
-            var match = parser.Match("Soandso tells the guild, 'Trakanon hits Tank for 900 points of damage.'", DateTime.Now, 0);
+            var match = parser.Match("Soandso tells the guild, 'Trakanon hits Tank for 900 points of damage.'", DateTime.Now, 0, false);
 
             Assert.IsNull(match);
         }
@@ -48,7 +48,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "Ratman Rager was hit by non-melee for 45 points of damage.";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("You", match.AttackerName);
@@ -64,7 +64,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "a willowisp slices Vebanab for 56 points of damage.";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("a willowisp", match.AttackerName);
@@ -80,7 +80,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You crush a shadowed man for 1 point of damage.";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("You", match.AttackerName);
@@ -96,7 +96,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "Guard Valon bashes YOU for 12 points of damage.";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("Guard Valon", match.AttackerName);
@@ -112,7 +112,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You try to pierce an Iksar outcast, but miss!";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("You", match.AttackerName);
@@ -130,7 +130,7 @@ namespace EQtoolsTests
             var now = DateTime.Now;
             var message = "You crush a giant wasp drone for 12 points of damage.";
             var lineCount = 101;
-            var match = parser.Match(message, now, lineCount);
+            var match = parser.Match(message, now, lineCount, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("You", match.AttackerName);
@@ -155,7 +155,7 @@ namespace EQtoolsTests
             var now = DateTime.Now;
             var message = "You try to pierce an earth elemental, but an earth elemental is INVULNERABLE!";
             var lineCount = 101;
-            var match = parser.Match(message, now, lineCount);
+            var match = parser.Match(message, now, lineCount, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("You", match.AttackerName);
@@ -174,7 +174,7 @@ namespace EQtoolsTests
             var now = DateTime.Now;
             var message = "Giber slashes rogue clockwork for 13 points of damage.";
             var lineCount = 101;
-            var match = parser.Match(message, now, lineCount);
+            var match = parser.Match(message, now, lineCount, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("Giber", match.AttackerName);
@@ -199,7 +199,7 @@ namespace EQtoolsTests
             var now = DateTime.Now;
             var message = "A greater dark bone tries to hit Lazyboi, but misses!";
             var lineCount = 101;
-            var match = parser.Match(message, now, lineCount);
+            var match = parser.Match(message, now, lineCount, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual("A greater dark bone", match.AttackerName);
@@ -291,7 +291,8 @@ namespace EQtoolsTests
                 DamageType = "bash",
                 DamageDone = 44,
                 TargetName = "Test",
-                LineCounter = 0
+                LineCounter = 0,
+                IsTest = false
             });
 
             var entity = vm.EntityList.FirstOrDefault();
@@ -305,8 +306,8 @@ namespace EQtoolsTests
         {
             var vm = container.Resolve<DPSWindowViewModel>();
             var now = DateTime.Now;
-            vm.TryAdd(new DamageEvent { TimeStamp = now.AddSeconds(-3), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 100 });
-            vm.TryAdd(new DamageEvent { TimeStamp = now.AddSeconds(-1), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 20 });
+            vm.TryAdd(new DamageEvent { TimeStamp = now.AddSeconds(-3), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 100, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = now.AddSeconds(-1), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 20, IsTest = false });
 
             var entity = vm.EntityList.Single();
             entity.UpdateDps();
@@ -321,8 +322,8 @@ namespace EQtoolsTests
         {
             var vm = container.Resolve<DPSWindowViewModel>();
             var d = DateTime.Now.AddSeconds(-2);
-            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "Bdain", TargetName = "an ancient shard wyvern", DamageType = "slashes", DamageDone = 122 });
-            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "An ancient shard wyvern", TargetName = "Huntor", DamageType = "hits", DamageDone = 332, LevelGuess = 60 });
+            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "Bdain", TargetName = "an ancient shard wyvern", DamageType = "slashes", DamageDone = 122, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "An ancient shard wyvern", TargetName = "Huntor", DamageType = "hits", DamageDone = 332, LevelGuess = 60, IsTest = false });
 
             var bdainRow = vm.EntityList.Single(a => a.SourceName == "Bdain");
             Assert.AreEqual(60, bdainRow.TargetLevel);
@@ -334,8 +335,8 @@ namespace EQtoolsTests
             var vm = container.Resolve<DPSWindowViewModel>();
             var d = DateTime.Now.AddSeconds(-2);
             // a charmed pet (an NPC) fighting a mob: each one's level guess comes from its own hits
-            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "a gnoll pup", TargetName = "an orc pawn", DamageType = "hits", DamageDone = 20, LevelGuess = 10 });
-            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "An orc pawn", TargetName = "a gnoll pup", DamageType = "hits", DamageDone = 40, LevelGuess = 20 });
+            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "a gnoll pup", TargetName = "an orc pawn", DamageType = "hits", DamageDone = 20, LevelGuess = 10, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "An orc pawn", TargetName = "a gnoll pup", DamageType = "hits", DamageDone = 40, LevelGuess = 20, IsTest = false });
 
             var petRow = vm.EntityList.Single(a => a.SourceName == "a gnoll pup");
             Assert.AreEqual(10, petRow.SourceLevel);
@@ -351,8 +352,8 @@ namespace EQtoolsTests
         {
             var vm = container.Resolve<DPSWindowViewModel>();
             var d = DateTime.Now.AddSeconds(-2);
-            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "An ancient shard wyvern", TargetName = "Huntor", DamageType = "hits", DamageDone = 332, LevelGuess = 60 });
-            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "You", TargetName = "an ancient shard wyvern", DamageType = "hit", DamageDone = 50 });
+            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "An ancient shard wyvern", TargetName = "Huntor", DamageType = "hits", DamageDone = 332, LevelGuess = 60, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = d, AttackerName = "You", TargetName = "an ancient shard wyvern", DamageType = "hit", DamageDone = 50, IsTest = false });
 
             var yourRow = vm.EntityList.Single(a => a.SourceName == "You");
             Assert.AreEqual(60, yourRow.TargetLevel);
@@ -363,12 +364,12 @@ namespace EQtoolsTests
         {
             var vm = container.Resolve<DPSWindowViewModel>();
             var start = DateTime.Now.AddSeconds(-30);
-            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "You", TargetName = "Trakanon", DamageType = "hit", DamageDone = 300 });
-            vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(9), AttackerName = "You", TargetName = "Trakanon", DamageType = "hit", DamageDone = 300 });
-            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "Bdain", TargetName = "Trakanon", DamageType = "slashes", DamageDone = 400 });
+            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "You", TargetName = "Trakanon", DamageType = "hit", DamageDone = 300, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(9), AttackerName = "You", TargetName = "Trakanon", DamageType = "hit", DamageDone = 300, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "Bdain", TargetName = "Trakanon", DamageType = "slashes", DamageDone = 400, IsTest = false });
             // the once-a-second update ran before the killing blow
             vm.UpdateDPS();
-            vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(9), AttackerName = "Bdain", TargetName = "Trakanon", DamageType = "slashes", DamageDone = 1000 });
+            vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(9), AttackerName = "Bdain", TargetName = "Trakanon", DamageType = "slashes", DamageDone = 1000, IsTest = false });
 
             Assert.AreEqual("Fight Details: Trakanon Dmg: 2000    Bdain 70% DPS:140 DMG:1400 / You 30% DPS:60 DMG:600", vm.FightSummary("Trakanon"));
         }
@@ -378,7 +379,7 @@ namespace EQtoolsTests
         {
             var vm = container.Resolve<DPSWindowViewModel>();
             var start = DateTime.Now.AddMinutes(-5);
-            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 300 });
+            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 300, IsTest = false });
             vm.TargetDied("a gnoll", start.AddSeconds(30));
 
             var row = vm.EntityList.Single();
@@ -393,7 +394,7 @@ namespace EQtoolsTests
             var start = DateTime.Now.AddMinutes(-5);
             for (var s = 0; s < 30; s++)
             {
-                vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(s), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 20 });
+                vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(s), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 20, IsTest = false });
             }
 
             var row = vm.EntityList.Single();
@@ -406,8 +407,8 @@ namespace EQtoolsTests
         {
             var vm = container.Resolve<DPSWindowViewModel>();
             var start = DateTime.Now.AddMinutes(-5);
-            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 100 });
-            vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(9), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 100 });
+            vm.TryAdd(new DamageEvent { TimeStamp = start, AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 100, IsTest = false });
+            vm.TryAdd(new DamageEvent { TimeStamp = start.AddSeconds(9), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 100, IsTest = false });
             // you switched targets; someone else finished it a minute later
             vm.TargetDied("a gnoll", start.AddSeconds(60));
 
@@ -420,7 +421,7 @@ namespace EQtoolsTests
         public void FightLength_SingleHitIsOneSecond()
         {
             var vm = container.Resolve<DPSWindowViewModel>();
-            vm.TryAdd(new DamageEvent { TimeStamp = DateTime.Now.AddMinutes(-5), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 150 });
+            vm.TryAdd(new DamageEvent { TimeStamp = DateTime.Now.AddMinutes(-5), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 150, IsTest = false });
 
             var row = vm.EntityList.Single();
             Assert.AreEqual(1, row.TotalSeconds);
@@ -431,7 +432,7 @@ namespace EQtoolsTests
         public void TrailingDamage_SingleOldHitDropsOut()
         {
             var vm = container.Resolve<DPSWindowViewModel>();
-            vm.TryAdd(new DamageEvent { TimeStamp = DateTime.Now.AddSeconds(-30), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 500 });
+            vm.TryAdd(new DamageEvent { TimeStamp = DateTime.Now.AddSeconds(-30), AttackerName = "You", TargetName = "a gnoll", DamageType = "hit", DamageDone = 500, IsTest = false });
 
             var entity = vm.EntityList.Single();
             entity.UpdateDps();
@@ -456,14 +457,14 @@ namespace EQtoolsTests
         public void TestLevelDetectionThroughBackstabNullCheck()
         {
             var message = "You backstab a willowisp for 56 points of damage.";
-            _ = parser.Match(message, DateTime.Now, 0);
+            _ = parser.Match(message, DateTime.Now, 0, false);
         }
 
         [TestMethod]
         public void TestGuildChatCopyAndPaste()
         {
             var message = "vasanle tells the guild, '[Sun Jul 10 21:05:30 2022] pigy was hit by non-melee for 1500 points of damage.  [Sun Jul 10 21:05:30 2022] pigy staggers.'";
-            var match = parser.Match(message, DateTime.Now, 0);
+            var match = parser.Match(message, DateTime.Now, 0, false);
             Assert.IsNull(match);
         }
 
@@ -471,10 +472,10 @@ namespace EQtoolsTests
         public void BowDoubleDamage_NonMeleeEchoIsNotCounted()
         {
             var d = new DateTime(2026, 11, 28, 10, 8, 53);
-            Assert.IsNull(parser.Match("Your bow shot did double dmg.", d, 0));
-            Assert.IsNull(parser.Match("Sontalak was hit by non-melee for 48 points of damage.", d, 1));
+            Assert.IsNull(parser.Match("Your bow shot did double dmg.", d, 0, false));
+            Assert.IsNull(parser.Match("Sontalak was hit by non-melee for 48 points of damage.", d, 1, false));
 
-            var hit = parser.Match("You hit Sontalak for 48 points of damage.", d, 2);
+            var hit = parser.Match("You hit Sontalak for 48 points of damage.", d, 2, false);
             Assert.IsNotNull(hit);
             Assert.AreEqual("You", hit.AttackerName);
             Assert.AreEqual("Sontalak", hit.TargetName);
@@ -485,11 +486,11 @@ namespace EQtoolsTests
         public void BowDoubleDamage_OnlySkipsOneNonMeleeLine()
         {
             var d = new DateTime(2026, 11, 28, 10, 8, 53);
-            _ = parser.Match("Your bow shot did double dmg.", d, 0);
-            Assert.IsNull(parser.Match("Sontalak was hit by non-melee for 48 points of damage.", d, 1));
-            _ = parser.Match("You hit Sontalak for 48 points of damage.", d, 2);
+            _ = parser.Match("Your bow shot did double dmg.", d, 0, false);
+            Assert.IsNull(parser.Match("Sontalak was hit by non-melee for 48 points of damage.", d, 1, false));
+            _ = parser.Match("You hit Sontalak for 48 points of damage.", d, 2, false);
 
-            var proc = parser.Match("Sontalak was hit by non-melee for 30 points of damage.", d, 3);
+            var proc = parser.Match("Sontalak was hit by non-melee for 30 points of damage.", d, 3, false);
             Assert.IsNotNull(proc);
             Assert.AreEqual(30, proc.DamageDone);
         }
@@ -498,9 +499,9 @@ namespace EQtoolsTests
         public void BowDoubleDamage_StaleMessageDoesNotSkipLaterNonMelee()
         {
             var d = new DateTime(2026, 11, 28, 10, 8, 53);
-            _ = parser.Match("Your bow shot did double dmg.", d, 0);
+            _ = parser.Match("Your bow shot did double dmg.", d, 0, false);
 
-            var later = parser.Match("Sontalak was hit by non-melee for 30 points of damage.", d.AddSeconds(5), 1);
+            var later = parser.Match("Sontalak was hit by non-melee for 30 points of damage.", d.AddSeconds(5), 1, false);
             Assert.IsNotNull(later);
             Assert.AreEqual(30, later.DamageDone);
         }
@@ -544,17 +545,17 @@ namespace EQtoolsTests
         {
             container.Resolve<PetViewModel>().PetName = "Vobeker";
             var d = new DateTime(2022, 11, 21, 16, 58, 16);
-            Assert.IsNull(parser.Match("Vobeker beams a smile at an ancient shard wyvern", d, 0));
-            _ = parser.Match("Vobeker says 'Ahhh, I feel much better now...'", d, 1);
+            Assert.IsNull(parser.Match("Vobeker beams a smile at an ancient shard wyvern", d, 0, false));
+            _ = parser.Match("Vobeker says 'Ahhh, I feel much better now...'", d, 1, false);
 
-            var proc = parser.Match("an ancient shard wyvern was hit by non-melee for 48 points of damage.", d, 2);
+            var proc = parser.Match("an ancient shard wyvern was hit by non-melee for 48 points of damage.", d, 2, false);
             Assert.IsNotNull(proc);
             Assert.AreEqual("Vobeker", proc.AttackerName);
             Assert.AreEqual("an ancient shard wyvern", proc.TargetName);
             Assert.AreEqual(48, proc.DamageDone);
 
             // the proc is used up: your next nuke is yours
-            var nuke = parser.Match("an ancient shard wyvern was hit by non-melee for 200 points of damage.", d, 3);
+            var nuke = parser.Match("an ancient shard wyvern was hit by non-melee for 200 points of damage.", d, 3, false);
             Assert.AreEqual("You", nuke.AttackerName);
         }
 
@@ -563,10 +564,10 @@ namespace EQtoolsTests
         {
             container.Resolve<PetViewModel>().PetName = "Vobeker";
             var d = new DateTime(2026, 11, 28, 9, 7, 59);
-            _ = parser.Match("Smash beams a smile at a temple guardian", d, 0);
-            _ = parser.Match("Smash says 'Ahhh, I feel much better now...'", d, 1);
+            _ = parser.Match("Smash beams a smile at a temple guardian", d, 0, false);
+            _ = parser.Match("Smash says 'Ahhh, I feel much better now...'", d, 1, false);
 
-            var proc = parser.Match("a temple guardian was hit by non-melee for 80 points of damage.", d, 2);
+            var proc = parser.Match("a temple guardian was hit by non-melee for 80 points of damage.", d, 2, false);
             Assert.AreEqual("You", proc.AttackerName);
         }
 
@@ -575,10 +576,10 @@ namespace EQtoolsTests
         {
             container.Resolve<PetViewModel>().PetName = "Vobeker";
             var d = new DateTime(2025, 1, 1, 18, 46, 48);
-            _ = parser.Match("Snomel beams a smile at Derakor the Vindicator", d, 0);
-            _ = parser.Match("Snomel says 'Ahhh, I feel much better now...'", d, 1);
+            _ = parser.Match("Snomel beams a smile at Derakor the Vindicator", d, 0, false);
+            _ = parser.Match("Snomel says 'Ahhh, I feel much better now...'", d, 1, false);
 
-            var nuke = parser.Match("Derakor the Vindicator was hit by non-melee for 300 points of damage.", d, 2);
+            var nuke = parser.Match("Derakor the Vindicator was hit by non-melee for 300 points of damage.", d, 2, false);
             Assert.AreEqual("You", nuke.AttackerName);
         }
 
@@ -586,9 +587,9 @@ namespace EQtoolsTests
         public void PetLifetap_UnknownPetNameStaysYours()
         {
             var d = new DateTime(2022, 11, 21, 16, 58, 16);
-            _ = parser.Match("Vobeker beams a smile at an ancient shard wyvern", d, 0);
+            _ = parser.Match("Vobeker beams a smile at an ancient shard wyvern", d, 0, false);
 
-            var proc = parser.Match("an ancient shard wyvern was hit by non-melee for 48 points of damage.", d, 1);
+            var proc = parser.Match("an ancient shard wyvern was hit by non-melee for 48 points of damage.", d, 1, false);
             Assert.AreEqual("You", proc.AttackerName);
         }
 
@@ -597,12 +598,12 @@ namespace EQtoolsTests
         {
             container.Resolve<PetViewModel>().PetName = "Vobeker";
             var d = new DateTime(2022, 11, 21, 16, 58, 16);
-            _ = parser.Match("Vobeker beams a smile at an ancient shard wyvern", d, 0);
+            _ = parser.Match("Vobeker beams a smile at an ancient shard wyvern", d, 0, false);
 
-            var otherTarget = parser.Match("a shard wurm was hit by non-melee for 48 points of damage.", d, 1);
+            var otherTarget = parser.Match("a shard wurm was hit by non-melee for 48 points of damage.", d, 1, false);
             Assert.AreEqual("You", otherTarget.AttackerName);
 
-            var tooLate = parser.Match("an ancient shard wyvern was hit by non-melee for 48 points of damage.", d, 10);
+            var tooLate = parser.Match("an ancient shard wyvern was hit by non-melee for 48 points of damage.", d, 10, false);
             Assert.AreEqual("You", tooLate.AttackerName);
         }
 
@@ -741,7 +742,7 @@ namespace EQtoolsTests
         public void TestLevelDetectionThroughKick()
         {
             var message = "You backstab a snow dervish for 56 points of damage.";
-            _ = parser.Match(message, DateTime.Now, 0);
+            _ = parser.Match(message, DateTime.Now, 0, false);
             var player = container.Resolve<ActivePlayer>();
             player.Player = new PlayerInfo { };
 

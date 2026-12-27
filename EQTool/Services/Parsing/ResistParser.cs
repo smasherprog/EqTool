@@ -18,9 +18,9 @@ namespace EQTool.Services.Parsing
         }
 
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var m = ParseNPCSpell(line, timestamp, lineCounter);
+            var m = ParseNPCSpell(line, timestamp, lineCounter, isTest);
             if (m != null)
             {
                 logEvents.Handle(m);
@@ -29,7 +29,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public ResistSpellEvent ParseNPCSpell(string line, DateTime timestamp, int lineCounter)
+        public ResistSpellEvent ParseNPCSpell(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var resistmessage = line.StartsWith("You resist the ");
             if (resistmessage)
@@ -44,11 +44,12 @@ namespace EQTool.Services.Parsing
                             Spell = spell,
                             TimeStamp = timestamp,
                             Line = line,
-                            LineCounter = lineCounter
+                            LineCounter = lineCounter,
+                            IsTest = isTest
                         });
                     }
 
-                    return new ResistSpellEvent { Spell = spell, isYou = true, TimeStamp = timestamp, Line = line, LineCounter = lineCounter };
+                    return new ResistSpellEvent { Spell = spell, isYou = true, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest };
                 }
             }
 
@@ -58,7 +59,7 @@ namespace EQTool.Services.Parsing
                 var spellname = line.Replace("Your target resisted the ", string.Empty).Replace(" spell.", string.Empty).Trim();
                 if (spells.AllSpells.TryGetValue(spellname, out var spell))
                 {
-                    return new ResistSpellEvent { Spell = spell, isYou = false, TimeStamp = timestamp, Line = line, LineCounter = lineCounter };
+                    return new ResistSpellEvent { Spell = spell, isYou = false, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest };
                 }
             }
 

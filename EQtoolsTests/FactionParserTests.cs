@@ -28,7 +28,7 @@ namespace EQtoolsTests
                 Assert.AreEqual(EQTool.Models.FactionStatus.GotBetter, e.FactionStatus);
                 IsCalled = true;
             };
-            _ = factionParser.Handle("Your faction standing with ClawsofVeeshan got better.", DateTime.Now, 0);
+            _ = factionParser.Handle("Your faction standing with ClawsofVeeshan got better.", DateTime.Now, 0, false);
             Assert.IsTrue(IsCalled);
         }
 
@@ -41,7 +41,7 @@ namespace EQtoolsTests
                 Assert.AreEqual(EQTool.Models.FactionStatus.CouldNotGetBetter, e.FactionStatus);
                 IsCalled = true;
             };
-            _ = factionParser.Handle("Your faction standing with Coldain could not possibly get any better.", DateTime.Now, 0);
+            _ = factionParser.Handle("Your faction standing with Coldain could not possibly get any better.", DateTime.Now, 0, false);
             Assert.IsTrue(IsCalled);
         }
 
@@ -54,7 +54,7 @@ namespace EQtoolsTests
                 Assert.AreEqual(EQTool.Models.FactionStatus.CouldNotGetWorse, e.FactionStatus);
                 IsCalled = true;
             };
-            _ = factionParser.Handle("Your faction standing with Coldain could not possibly get any worse.", DateTime.Now, 0);
+            _ = factionParser.Handle("Your faction standing with Coldain could not possibly get any worse.", DateTime.Now, 0, false);
             Assert.IsTrue(IsCalled);
         }
 
@@ -67,7 +67,7 @@ namespace EQtoolsTests
                 Assert.AreEqual(EQTool.Models.FactionStatus.GotWorse, e.FactionStatus);
                 IsCalled = true;
             };
-            _ = factionParser.Handle("Your faction standing with ClawsofVeeshan got worse.", DateTime.Now, 0);
+            _ = factionParser.Handle("Your faction standing with ClawsofVeeshan got worse.", DateTime.Now, 0, false);
             Assert.IsTrue(IsCalled);
         }
     }

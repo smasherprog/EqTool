@@ -79,7 +79,8 @@ namespace EQToolApis.Controllers
                 else
                 {
                     apilog.APIAction = APIAction.PlayerUpdate;
-                    if (item.Level > p.Level)
+                    // no level is stored yet for a player first seen while anonymous
+                    if (item.Level > (p.Level ?? 0))
                     {
                         apilog.LogMessage += $"{item.Level}-{p.Level},";
                         p.Level = (byte?)item.Level;

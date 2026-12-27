@@ -20,7 +20,7 @@ namespace EQTool.Services.Parsing
             this.activePlayer = activePlayer;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var m = Match(line);
             if (m != null)
@@ -31,7 +31,8 @@ namespace EQTool.Services.Parsing
                     PlayerInfo = activePlayer.Player,
                     TimeStamp = timestamp,
                     Line = line,
-                    LineCounter = lineCounter
+                    LineCounter = lineCounter,
+                    IsTest = isTest
                 });
                 return true;
             }

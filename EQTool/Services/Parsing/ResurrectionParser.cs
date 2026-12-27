@@ -15,9 +15,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var e = Match(line, timestamp, lineCounter);
+            var e = Match(line, timestamp, lineCounter, isTest);
             if (e != null)
             {
                 logEvents.Handle(e);
@@ -26,10 +26,10 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public YouResurrectedEvent Match(string line, DateTime timestamp, int lineCounter)
+        public YouResurrectedEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             return line.StartsWith(RegainExperience, StringComparison.Ordinal)
-                ? new YouResurrectedEvent { TimeStamp = timestamp, Line = line, LineCounter = lineCounter }
+                ? new YouResurrectedEvent { TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest }
                 : null;
         }
     }

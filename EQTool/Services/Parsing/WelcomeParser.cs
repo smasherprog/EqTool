@@ -12,11 +12,11 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             bool rv = false;
 
-            WelcomeEvent welcomeEvent = Match(line, timestamp, lineCounter);
+            WelcomeEvent welcomeEvent = Match(line, timestamp, lineCounter, isTest);
             if (welcomeEvent != null)
             {
                 logEvents.Handle(welcomeEvent);
@@ -26,7 +26,7 @@ namespace EQTool.Services.Parsing
             return rv;
         }
 
-        public WelcomeEvent Match(string line, DateTime timestamp, int lineCounter)
+        public WelcomeEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             WelcomeEvent rv = null;
             if (line == "Welcome to EverQuest!")
@@ -36,6 +36,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                 };
             }
             return rv;

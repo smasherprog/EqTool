@@ -30,9 +30,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var discEvent = Match(line, timestamp, lineCounter);
+            var discEvent = Match(line, timestamp, lineCounter, isTest);
             if (discEvent != null)
             {
                 logEvents.Handle(discEvent);
@@ -41,7 +41,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public DisciplineCooldownEvent Match(string line, DateTime timestamp, int lineCounter)
+        public DisciplineCooldownEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             DisciplineCooldownEvent rv = null;
 
@@ -72,6 +72,7 @@ namespace EQTool.Services.Parsing
                 {
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     TimeStamp = timestamp,
 
                     TotalTimerSeconds = timerSeconds,

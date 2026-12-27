@@ -12,12 +12,12 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var m = IsQuake(line);
             if (m)
             {
-                logEvents.Handle(new QuakeEvent { TimeStamp = timestamp, Line = line, LineCounter = lineCounter });
+                logEvents.Handle(new QuakeEvent { TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             return false;

@@ -1,5 +1,4 @@
 ﻿using EQTool.Services;
-using EQToolShared.Enums;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -153,13 +152,8 @@ namespace EQTool.Models
 
         private void BuildSpellInfo()
         {
-            BuildSpellInfo(Servers.Green);
-        }
-
-        public void BuildSpellInfo(Servers servers)
-        {
-            var spellicons = spellIcons.GetSpellIcons(servers);
-            var spells = parseSpells.GetSpells(servers);
+            var spellicons = spellIcons.GetSpellIcons();
+            var spells = parseSpells.GetSpells();
             foreach (var item in spells)
             {
                 var mappedspell = item.Map(spellicons);

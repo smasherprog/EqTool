@@ -12,7 +12,6 @@ namespace EQToolApis.Services
 {
     public interface IDiscordService
     {
-        public void Login();
         public List<Message> ReadMessages(long? lastid, Servers server);
         public List<Message> ReadMessageHistory(long? lastid, Servers server);
     }
@@ -34,27 +33,6 @@ namespace EQToolApis.Services
             token = options.Value.token;
             ChannelIds[(int)Servers.Green] = "789988380754706523";
             ChannelIds[(int)Servers.Blue] = "789988433220075530";
-        }
-
-        public void Login()
-        {
-            //if (loginResponse != null)
-            //{
-            //    return;
-            //}
-            //var req = new LoginRequest
-            //{
-            //    login = login,
-            //    password = password
-            //};
-            //var result = _client.PostAsJsonAsync("https://discord.com/api/v9/auth/login", req).Result;
-            //var res = result.Content.ReadAsStringAsync().Result;
-            //var resobject = Newtonsoft.Json.JsonConvert.DeserializeObject<LoginResponse>(res);
-            //loginResponse = resobject;
-            //if (string.IsNullOrWhiteSpace(loginResponse.Token))
-            //{
-            //    throw new Exception($"Login Failed: {res}");
-            //}
         }
 
         public List<Message> ReadMessages(long? lastid, Servers server)
@@ -261,8 +239,6 @@ namespace EQToolApis.Services
             [AutomaticRetry(Attempts = 0), DisableConcurrentExecution(ImportLock, 10), DisplayName("ReadFutureMessages {0}")]
             public string ReadFutureMessages(Servers server)
             {
-
-                discordService.Login();
                 var lastidread = dBData.ServerData[(int)server].OrderByDescendingDiscordMessageId ?? (server == Servers.Green ? 1186054170009145345 : 1186055073739055265);
                 var possiblemessages2 = discordService.ReadMessages(lastidread, server);
                 var messages2 = AddMessages(possiblemessages2, server);
@@ -297,7 +273,6 @@ namespace EQToolApis.Services
             [AutomaticRetry(Attempts = 0), DisableConcurrentExecution(ImportLock, 10), DisplayName("ReadPastMessages {0}")]
             public string ReadPastMessages(Servers server)
             {
-                discordService.Login();
                 var lastidread = dBData.ServerData[(int)server].OrderByDiscordMessageId ?? (server == Servers.Green ? 1186054170009145345 : 1186055073739055265);
                 var possiblemessages = discordService.ReadMessageHistory(lastidread, server);
                 var messages = AddMessages(possiblemessages, server);
@@ -357,7 +332,6 @@ namespace EQToolApis.Services
 
             public string DoItemPricing(Servers server, Queue<int> ids, PricingDate pricingDate)
             {
-                discordService.Login();
                 var itemids = DequeueChunk(ids, 50).ToList();
                 var items = dbcontext.EQitemsV2.Where(a => itemids.Contains(a.EQitemId)).ToList();
 

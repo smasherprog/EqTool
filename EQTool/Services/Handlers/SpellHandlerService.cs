@@ -110,7 +110,7 @@ namespace EQTool.Services.Handlers
             return P99Disciplines.Reuse(spell, levelObtained.Value, playerLevel ?? P99Disciplines.MaxLevel);
         }
 
-        public void Handle(Spell spell, string targetName, int delayOffset, DateTime timestamp)
+        public void Handle(Spell spell, string targetName, int delayOffset, DateTime timestamp, bool isTest)
         {
             var targetclass = playerTrackerService.GetPlayer(targetName)?.PlayerClass;
             var grpname = targetName;
@@ -277,7 +277,8 @@ namespace EQTool.Services.Handlers
             {
                 Spell = spell,
                 Duration = landedDuration,
-                TimeStamp = timestamp
+                TimeStamp = timestamp,
+                IsTest = isTest
             });
         }
     }

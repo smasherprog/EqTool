@@ -121,11 +121,19 @@ namespace EQTool.Models
 
         private void LogParser_CampEvent(object sender, CampEvent e)
         {
-            LastPlayer = null;
+            if (!e.IsTest)
+            {
+                LastPlayer = null;
+            }
         }
 
         private void LogEvents_YouZonedEvent(object sender, YouZonedEvent e)
         {
+            if (e.IsTest)
+            {
+                return;
+            }
+
             // The last location is from before zoning, so stop resending it until the next /loc.
             // /who also raises this event without the player moving, so only forget the location
             // when the player really entered a zone or the zone is a different one.
@@ -181,7 +189,7 @@ namespace EQTool.Models
 
         private void SendMyLocationToOthers(object sender, PlayerLocationEvent e)
         {
-            if (activePlayer?.Player?.Server != null)
+            if (activePlayer?.Player?.Server != null && !e.IsTest)
             {
                 LastPlayer = new SignalrPlayerV2
                 {
@@ -209,7 +217,8 @@ namespace EQTool.Models
                 !string.IsNullOrWhiteSpace(activePlayer.Player.Zone) &&
                 activePlayer.Player.ShareTimers &&
                 activePlayer.Player.Server.HasValue &&
-                !recentlyEmittedSameRoar
+                !recentlyEmittedSameRoar &&
+                !e.IsTest
                )
             {
                 _ = LastDragonRoars.RemoveAll(a => a.Spell.name == e.Spell.name);//make sure to remove it before adding

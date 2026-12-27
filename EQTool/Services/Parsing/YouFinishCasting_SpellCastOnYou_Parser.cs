@@ -31,7 +31,7 @@ namespace EQTool.Services.Parsing
             this.spells = spells;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var userCastingSpell = activePlayer.UserCastingSpell;
             var userCastSpellDateTime = activePlayer.UserCastSpellDateTime;
@@ -49,7 +49,8 @@ namespace EQTool.Services.Parsing
                             TargetName = EQSpells.SpaceYou,
                             TimeStamp = timestamp,
                             Line = line,
-                            LineCounter = lineCounter
+                            LineCounter = lineCounter,
+                            IsTest = isTest
                         });
                         return true;
                     }
@@ -63,7 +64,8 @@ namespace EQTool.Services.Parsing
                             TargetName = targetname,
                             TimeStamp = timestamp,
                             Line = line,
-                            LineCounter = lineCounter
+                            LineCounter = lineCounter,
+                            IsTest = isTest
                         });
                         return true;
                     }
@@ -74,7 +76,8 @@ namespace EQTool.Services.Parsing
                         {
                             TimeStamp = timestamp,
                             Line = line,
-                            LineCounter = lineCounter
+                            LineCounter = lineCounter,
+                            IsTest = isTest
                         });
                         return true;
                     }
@@ -89,7 +92,8 @@ namespace EQTool.Services.Parsing
                             isYou = false,
                             TimeStamp = timestamp,
                             Line = line,
-                            LineCounter = lineCounter
+                            LineCounter = lineCounter,
+                            IsTest = isTest
                         });
                         return true;
                     }
@@ -113,7 +117,8 @@ namespace EQTool.Services.Parsing
                         Spell = foundspell,
                         TimeStamp = timestamp,
                         Line = line,
-                        LineCounter = lineCounter
+                        LineCounter = lineCounter,
+                        IsTest = isTest
                     });
                     return true;
                 }
@@ -122,13 +127,14 @@ namespace EQTool.Services.Parsing
                 {
                     debugOutput.WriteLine($"{foundspell.name} Message: {line}", OutputType.Spells);
                     // before the cast event, so the discipline's cooldown is figured at the detected level
-                    DetectFromDiscipline(foundspell, timestamp, line, lineCounter);
+                    DetectFromDiscipline(foundspell, timestamp, line, lineCounter, isTest);
                     logEvents.Handle(new SpellCastOnYouEvent
                     {
                         Spell = foundspell,
                         TimeStamp = timestamp,
                         Line = line,
-                        LineCounter = lineCounter
+                        LineCounter = lineCounter,
+                        IsTest = isTest
                     });
                     return true;
                 }
@@ -140,7 +146,7 @@ namespace EQTool.Services.Parsing
         // A discipline's "on you" message means the player used it, so has it: one only a single
         // class gets gives the class, and the level it's obtained at is a floor on the player's level
         // (PlayerLevelDetectionHandler only ever raises the level).
-        private void DetectFromDiscipline(Spell spell, DateTime timestamp, string line, int lineCounter)
+        private void DetectFromDiscipline(Spell spell, DateTime timestamp, string line, int lineCounter, bool isTest)
         {
             var player = activePlayer.Player;
             if (player == null || !P99Disciplines.IsDiscipline(spell.name))
@@ -153,13 +159,13 @@ namespace EQTool.Services.Parsing
             if (levels.Count == 1)
             {
                 playerClass = levels.Keys.First();
-                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = playerClass.Value });
+                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = playerClass.Value, IsTest = isTest });
             }
 
             var level = P99Disciplines.LevelObtained(levels, playerClass);
             if (level.HasValue)
             {
-                logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = level.Value });
+                logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = level.Value, IsTest = isTest });
             }
         }
     }

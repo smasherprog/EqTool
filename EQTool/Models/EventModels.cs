@@ -13,17 +13,14 @@ namespace EQTool.Models
         public DateTime TimeStamp { get; set; }
         public string Line { get; set; }
         public int LineCounter { get; set; }
+        // True when the line came from one of the settings window's Test buttons. It never happened in
+        // the game, so don't tell the server or other players about it, or remember it to tell them
+        // later. Required, so that no parser can forget to pass it on.
+        public required bool IsTest { get; set; }
     }
 
     public class ExpGainedEvent : BaseLogParseEvent
     {
-        public ExpGainedEvent() { }
-        public ExpGainedEvent(DateTime timestamp, string line, int lineCounter)
-        {
-            TimeStamp = timestamp;
-            Line = line;
-            LineCounter = lineCounter;
-        }
     }
 
     public enum FactionStatus

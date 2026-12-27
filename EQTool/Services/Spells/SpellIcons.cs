@@ -1,5 +1,4 @@
 ﻿using EQTool.Models;
-using EQToolShared.Enums;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -13,14 +12,8 @@ namespace EQTool.Services
     public class SpellIcons
     {
         private List<SpellIcon> _SpellIcons = new List<SpellIcon>();
-        private readonly EQToolSettings settings;
 
-        public SpellIcons(EQToolSettings settings)
-        {
-            this.settings = settings;
-        }
-
-        public List<SpellIcon> GetSpellIcons(Servers servers)
+        public List<SpellIcon> GetSpellIcons()
         {
             if (_SpellIcons.Any())
             {
