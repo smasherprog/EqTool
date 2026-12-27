@@ -29,9 +29,11 @@ namespace EQTool.Models
                 CreateAvatarOfWarLockout(),
                 CreateVPHoskarResto(),
                 CreateDragonRoar(),
+                CreateRootBreak(), // before Spell Worn Off, which matches the same lines
                 CreateSpellWornOff(),
                 CreateEnteredZone(),
                 CreateDrowning(),
+                CreateFTENotice(),
                 CreateFTE97Rule(),
                 CreateFTE97RuleGreen(),
                 CreateFTE96RuleGreen(),
@@ -428,8 +430,38 @@ namespace EQTool.Models
             };
         }
 
-        // The FTE %-rule timers, ported from the old FTEHandler (which still handles the FTE
-        // overlay/audio announcement itself). An "<npc> engages <player>!" shout on a rule mob
+        // "<npc> engages <player>!" -> "<player> FTE <npc>", and "<npc> engages <player> of <Guild Name>!"
+        // -> "<player> <Guild Name> FTE <npc>", for any mob.
+        public const string FTENoticeBuiltInId = "builtin:fte-notice";
+        public static Trigger CreateFTENotice()
+        {
+            return new Trigger
+            {
+                IsBuiltIn = true,
+                BuiltInId = FTENoticeBuiltInId,
+                BuiltInFolder = "Encounters",
+                PassesLineOn = true,
+                TriggerEnabled = true,
+                TriggerId = Guid.NewGuid(),
+                TriggerName = "FTE Notice",
+                // the npc is matched lazily so it ends at the first " engages "; the guild keeps its
+                // leading space and brackets, so the text has no gap when there isn't one
+                SearchText = @"^(?<npc>.+?) engages (?<player>[^\s<>!]+)(?: of(?<guild> <[^<>]+>))?!$",
+                UseRegex = true,
+                Category = CategoryName,
+                Comments = "Shows who got FTE on any mob, with their guild if they have one.",
+                Basic = new TriggerOutput
+                {
+                    DisplayTextEnabled = true,
+                    DisplayText = "{player}{guild} FTE {npc}",
+                    DisplayTextColor = "Gold",
+                    AudioType = TriggerAudioType.TextToSpeech,
+                    TtsText = "{player} F T E {npc}"
+                }
+            };
+        }
+
+        // The FTE %-rule timers. An "<npc> engages <player>!" shout on a rule mob
         // starts a countdown approximating that server's engage rule. They live in the top-level
         // Encounters folder. The 96%/97% split for Dozekar and Yelinak is
         // server-dependent, so those triggers carry a server restriction (Trigger.Servers).
@@ -502,6 +534,7 @@ namespace EQTool.Models
                 IsBuiltIn = true,
                 BuiltInId = builtInId,
                 BuiltInFolder = "Encounters",
+                PassesLineOn = true, // so FTE Notice fires for the rule mobs too
                 TriggerEnabled = true,
                 TriggerId = Guid.NewGuid(),
                 TriggerName = name,
@@ -519,6 +552,16 @@ namespace EQTool.Models
                     IconName = "Spirit of Wolf"
                 }
             };
+        }
+
+        // "Your <root spell> spell has worn off." -> "<root spell> has worn off!" alert. Comes ahead
+        // of Spell Worn Off, so a root gets this alert instead of the general one.
+        public const string RootBreakBuiltInId = "builtin:root-break";
+        public static Trigger CreateRootBreak()
+        {
+            return Build(RootBreakBuiltInId, "Root Break",
+                @"^Your (?<spell>Root|Fetter|Enstill|Immobilize|Paralyzing Earth|(?:Grasping|Ensnaring|Enveloping|Engulfing|Engorging|Entrapping) Roots) spell has worn off\.",
+                true, "{spell} has worn off!", "{spell} has worn off!", "Combat");
         }
 
         // "Your <spell> spell has worn off." -> "<spell> faded" alert. Ported from the alert

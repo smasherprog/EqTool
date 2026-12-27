@@ -14,9 +14,6 @@ namespace EQTool.Services
         {
             this.activePlayer = activePlayer;
             this.logParser = logParser;
-            actions[(int)OverlayTypes.FTEEvent] = FTEEvent;
-            actions[(int)OverlayTypes.FTETimerEvent] = FTETimerEvent;
-            actions[(int)OverlayTypes.RootBreakEvent] = RootBreakEvent;
             actions[(int)OverlayTypes.RandomRollEvent] = RandomRollEvent;
             actions[(int)OverlayTypes.DeathLoopEvent] = DeathLoopEvent;
             actions[(int)OverlayTypes.AfkAttackedEvent] = AfkAttackedEvent;
@@ -73,19 +70,6 @@ namespace EQTool.Services
             logParser.Push("You have been slain by a brigand!", DateTime.Now);
         }
 
-        private void RootBreakEvent()
-        {
-            activePlayer.Player.RootWarningAudio = true;
-            activePlayer.Player.RootWarningOverlay = true;
-            logParser.Push("Your Paralyzing Earth spell has worn off.", DateTime.Now);
-        }
-
-        private void FTEEvent()
-        {
-            activePlayer.Player.FTEAudio = true;
-            activePlayer.Player.FTEOverlay = true;
-            logParser.Push("Dagarn the Destroyer engages Tzvia!", DateTime.Now);
-        }
         private void AfkAttackedEvent()
         {
             activePlayer.Player.AfkAttackedAudio = true;
@@ -93,12 +77,6 @@ namespace EQTool.Services
             // The alert only fires while eqgame is not focused, which is the case when
             // testing from the settings window.
             logParser.Push("a giant rat hits YOU for 15 points of damage.", DateTime.Now);
-        }
-        private void FTETimerEvent()
-        {
-            activePlayer.Player.FTETimerAudio = true;
-            activePlayer.Player.FTETimerOverlay = true;
-            logParser.Push("Zlandicar engages Tzvia!", DateTime.Now);
         }
     }
 }

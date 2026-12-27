@@ -71,6 +71,11 @@ namespace EQTool.Models
         [Newtonsoft.Json.JsonIgnore]
         public string BuiltInFolder { get; set; }
 
+        // A line normally stops at the first trigger it matches. When set, the triggers after this
+        // one still see the line. Only built-in definitions set it; never persisted.
+        [Newtonsoft.Json.JsonIgnore]
+        public bool PassesLineOn { get; set; }
+
         public string Category { get; set; } = "Default";
         public string Comments { get; set; } = string.Empty;
 

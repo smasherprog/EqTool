@@ -81,6 +81,8 @@ namespace EQTool.UI
             logEvents.OverlayEvent += LogEvents_OverlayEvent;
             logEvents.CompleteHealEvent += LogParser_CHEvent;
             logEvents.TimerBarEvent += LogEvents_TimerBarEvent;
+            logEvents.CampEvent += LogEvents_CampEvent;
+            logEvents.BeforePlayerChangedEvent += LogEvents_BeforePlayerChangedEvent;
         }
 
         private void LogEvents_OverlayEvent(object sender, OverlayEvent e)
@@ -301,6 +303,35 @@ namespace EQTool.UI
             }
         }
 
+        private void StopTimerBar(TimerBarData timerdata)
+        {
+            timerdata.Storyboard.Stop();
+            timerdata.TextTimer?.Stop();
+            RemoveTimerBarRow(timerdata);
+        }
+
+        private void LogEvents_CampEvent(object sender, CampEvent e)
+        {
+            RemoveDisciplineBars();
+        }
+
+        private void LogEvents_BeforePlayerChangedEvent(object sender, BeforePlayerChangedEvent e)
+        {
+            RemoveDisciplineBars();
+        }
+
+        // your disciplines don't carry over to another character
+        private void RemoveDisciplineBars()
+        {
+            appDispatcher.DispatchUI(() =>
+            {
+                foreach (var bar in timerBarDatas.Where(a => P99Disciplines.IsDiscipline(a.Name)).ToList())
+                {
+                    StopTimerBar(bar);
+                }
+            });
+        }
+
         private void LogEvents_TimerBarEvent(object sender, Models.TimerBarEvent e)
         {
             appDispatcher.DispatchUI(() =>
@@ -308,9 +339,7 @@ namespace EQTool.UI
                 var existing = timerBarDatas.FirstOrDefault(t => t.Name == e.Name);
                 if (existing != null)
                 {
-                    existing.Storyboard.Stop();
-                    existing.TextTimer?.Stop();
-                    RemoveTimerBarRow(existing);
+                    StopTimerBar(existing);
                 }
 
                 var timerdata = new TimerBarData
@@ -532,6 +561,8 @@ namespace EQTool.UI
                 logEvents.OverlayEvent -= LogEvents_OverlayEvent;
                 logEvents.CompleteHealEvent -= LogParser_CHEvent;
                 logEvents.TimerBarEvent -= LogEvents_TimerBarEvent;
+                logEvents.CampEvent -= LogEvents_CampEvent;
+                logEvents.BeforePlayerChangedEvent -= LogEvents_BeforePlayerChangedEvent;
             }
             resizeChromeTimer.Stop();
             foreach (var chaindata in chainDatas)

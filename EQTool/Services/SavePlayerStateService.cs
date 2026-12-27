@@ -35,6 +35,7 @@ namespace EQTool.Services
                     {
                         var before = activePlayer.Player.YouSpells ?? new System.Collections.Generic.List<YouSpells>();
                         activePlayer.Player.YouSpells = spellWindowViewModel.SpellList.Where(a => a.GroupName == EQSpells.SpaceYou && a.SpellViewModelType == ViewModels.SpellWindow.SpellViewModelType.Spell)
+                            .Where(a => !P99Disciplines.IsCooldownName(a.Name))
                             .Cast<SpellViewModel>()
                             .Select(a => new YouSpells
                             {

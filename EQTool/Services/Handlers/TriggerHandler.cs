@@ -63,8 +63,11 @@ namespace EQTool.Services.Handlers
                     App.LogUnhandledException(ex, $"TriggerHandler trigger '{trigger.TriggerName}'", activePlayer?.Player?.Server);
                 }
 
-                // A line is consumed by the first matching trigger; stop checking the rest.
-                return;
+                // A line is consumed by the first matching trigger, unless that trigger passes it on.
+                if (!trigger.PassesLineOn)
+                {
+                    return;
+                }
             }
         }
 

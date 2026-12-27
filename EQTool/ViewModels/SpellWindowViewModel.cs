@@ -533,16 +533,14 @@ namespace EQTool.ViewModels
             });
         }
 
-        // The game gave the time left before you can use another discipline, but not which one you used.
-        // That is your latest discipline's cooldown, so correct its row; without one, show the given timer.
-        public void UpdateYourDisciplineCooldown(TimerViewModel timer)
+        // The game gave the time left on your discipline cooldown, so correct its row; without one, show
+        // the given timer. When the game didn't say which discipline, it's the latest one you used.
+        public void UpdateYourDisciplineCooldown(TimerViewModel timer, bool isNamed)
         {
-            const string suffix = " Cooldown";
             appDispatcher.DispatchUI(() =>
             {
-                var cooldown = SpellList.OfType<SpellViewModel>().LastOrDefault(a => a.GroupName == EQSpells.SpaceYou &&
-                    a.Name.EndsWith(suffix) &&
-                    P99Disciplines.IsDiscipline(a.Name.Substring(0, a.Name.Length - suffix.Length)));
+                var cooldown = SpellList.OfType<TimerViewModel>().LastOrDefault(a => a.GroupName == EQSpells.SpaceYou &&
+                    (isNamed ? string.Equals(a.Name, timer.Name, StringComparison.OrdinalIgnoreCase) : P99Disciplines.IsCooldownName(a.Name)));
                 if (cooldown == null)
                 {
                     TryAdd(timer);

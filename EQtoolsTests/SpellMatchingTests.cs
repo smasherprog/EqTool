@@ -308,7 +308,7 @@ namespace EQtoolsTests
             logParser.Push("You become untouchable.", DateTime.Now);
             Assert.HasCount(1, DisciplineList);
 
-            logParser.Push("You movements return to normal.", DateTime.Now);
+            logParser.Push(spells.AllSpells["Voiddance Discipline"].spell_fades, DateTime.Now);
             Assert.IsEmpty(DisciplineList);
             Assert.IsTrue(SpellList.Any(a => a.Name == "Voiddance Discipline Cooldown"));
         }
@@ -322,7 +322,7 @@ namespace EQtoolsTests
             logParser.Push("You can use the ability Voiddance Discipline again in 54 minute(s) 0 seconds.", DateTime.Now);
 
             Assert.AreEqual("Voiddance Discipline", DisciplineList.Single().Name);
-            Assert.IsTrue(TimerList.Any(a => a.Name == "Voiddance Discipline Cooldown" && a.GroupName == CustomTimer.CustomerTime));
+            Assert.AreEqual(EQSpells.SpaceYou, SpellList.Single(a => a.Name == "Voiddance Discipline Cooldown").GroupName);
         }
 
         [TestMethod]

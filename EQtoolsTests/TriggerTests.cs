@@ -97,6 +97,7 @@ namespace EQtoolsTests
                 "Must be standing to cast",
                 "NPC Gating",
                 "Resist",
+                "Root Break",
                 "Spell Did Not Take Hold",
                 "Spell Fizzle",
                 "Spell Interrupted",
@@ -536,14 +537,15 @@ namespace EQtoolsTests
             Assert.AreEqual("count=0", trigger.ExpandedDisplayText);
         }
 
-        // The FTE %-rule timers (ported from the old FTEHandler) live in the top-level Encounters
-        // folder and are seeded ENABLED for everyone.
+        // FTE Notice and the FTE %-rule timers live in the top-level Encounters folder and are
+        // seeded ENABLED for everyone.
         [TestMethod]
         public void FTERuleTriggersAreInTheEncountersFolderAndSeedEnabled()
         {
             var all = BuiltInTriggers.All();
             var ids = new[]
             {
+                BuiltInTriggers.FTENoticeBuiltInId,
                 BuiltInTriggers.FTE97RuleBuiltInId,
                 BuiltInTriggers.FTE97RuleGreenBuiltInId,
                 BuiltInTriggers.FTE96RuleGreenBuiltInId,

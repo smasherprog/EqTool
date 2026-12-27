@@ -300,8 +300,54 @@ namespace EQtoolsTests
             logParser.Push($"You can use a new discipline in {time}.", DateTime.Now);
 
             var timer = spellWindowViewModel.SpellList.OfType<TimerViewModel>().Single(a => a.Name == "Discipline Cooldown");
-            Assert.AreEqual(CustomTimer.CustomerTime, timer.GroupName);
+            Assert.AreEqual(EQSpells.SpaceYou, timer.GroupName);
             Assert.AreEqual(seconds, timer.TotalRemainingDuration.TotalSeconds);
+        }
+
+        // Changing characters removes your discipline timers, and only your spells are saved.
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void ChangingCharactersRemovesAndDoesNotSaveDisciplines(bool camped)
+        {
+            player.Player.PlayerClass = PlayerClasses.Warrior;
+            player.Player.Level = 60;
+            var logEvents = container.Resolve<LogEvents>();
+            logParser.Push("You can use a new discipline in 6 minutes 05 seconds.", DateTime.Now);
+            logParser.Push("You can use the ability Defensive Discipline again in 8 minute(s) 0 seconds.", DateTime.Now);
+            logParser.Push("You assume an evasive fighting style.", DateTime.Now);
+            spellWindowViewModel.TryAdd(new SpellViewModel
+            {
+                Name = "Aegolism",
+                GroupName = EQSpells.SpaceYou,
+                TotalDuration = TimeSpan.FromHours(1),
+                TotalRemainingDuration = TimeSpan.FromHours(1)
+            });
+            Assert.AreEqual(4, spellWindowViewModel.SpellList.Count(a => a.Name.Contains("Discipline")));
+
+            if (camped)
+            {
+                logEvents.Handle(new CampEvent { TimeStamp = DateTime.Now });
+            }
+            else
+            {
+                logEvents.Handle(new BeforePlayerChangedEvent { TimeStamp = DateTime.Now });
+            }
+
+            Assert.IsFalse(spellWindowViewModel.SpellList.Any(a => a.Name.Contains("Discipline")));
+            CollectionAssert.AreEqual(new[] { "Aegolism" }, player.Player.YouSpells.Select(a => a.Name).ToList());
+        }
+
+        [TestMethod]
+        public void NamedCooldownMessageCorrectsThatDisciplinesRow()
+        {
+            player.Player.PlayerClass = PlayerClasses.Warrior;
+            player.Player.Level = 60;
+            logParser.Push("You assume an evasive fighting style.", DateTime.Now);
+            logParser.Push("You can use the ability Evasive Discipline again in 5 minute(s) 30 seconds.", DateTime.Now);
+
+            Assert.AreEqual(330, Cooldown("Evasive Discipline").TotalRemainingDuration.TotalSeconds);
+            Assert.AreEqual(1, spellWindowViewModel.SpellList.Count(a => a.Name == "Evasive Discipline Cooldown"));
         }
 
         [TestMethod]

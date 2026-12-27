@@ -23,12 +23,6 @@ namespace EQTool.Services
             CampEvent?.Invoke(this, e);
         }
 
-        public event EventHandler<FTEEvent> FTEEvent;
-        public void Handle(FTEEvent e)
-        {
-            FTEEvent?.Invoke(this, e);
-        }
-
         public event EventHandler<DamageEvent> DamageEvent;
         public void Handle(DamageEvent e)
         {

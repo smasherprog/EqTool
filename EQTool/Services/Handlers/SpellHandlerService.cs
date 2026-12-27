@@ -55,13 +55,6 @@ namespace EQTool.Services.Handlers
             "Blinding Luminance",
             "Flash of Light"
         };
-        public static readonly List<string> BardSpellsThatNeedResists = new List<string>()
-        {
-            "Chords of Dissonance",
-            "Denon's Disruptive Discord",
-            "Selo's Chords of Cessation",
-            "Selo's Assonant Strane"
-        };
 
         // all the charm spells
         public static List<string> AllCharmSpells = new List<string>()

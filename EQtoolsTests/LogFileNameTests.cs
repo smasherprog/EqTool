@@ -24,5 +24,15 @@ namespace EQtoolsTests
             Assert.AreEqual("Vasanle", playerinfo.Name);
             Assert.AreEqual(Servers.Blue, playerinfo.Server);
         }
+
+        [TestMethod]
+        public void NewCharacterStartsWithAlertsOn()
+        {
+            var p = ActivePlayer.GetInfoFromString("eqlog_Vasanle_P1999Green.txt");
+            Assert.IsTrue(p.DeathLoopOverlay && p.DeathLoopAudio, "Death loop");
+            Assert.IsTrue(p.BardCountTextAlert && p.BardCountAudio, "Bard hit counts");
+            Assert.IsTrue(p.AfkAttackedOverlay && p.AfkAttackedAudio, "AFK attacked");
+            Assert.IsTrue(p.ChChainOverlay && p.ChChainWarningOverlay && p.ChChainWarningAudio, "CH chain");
+        }
     }
 }

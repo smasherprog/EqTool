@@ -32,6 +32,13 @@ namespace EQTool.ViewModels
                 Name = charName,
                 PlayerClass = null,
                 Zone = "freportw",
+                // a new character starts with every alert on
+                DeathLoopOverlay = true,
+                DeathLoopAudio = true,
+                BardCountTextAlert = true,
+                BardCountAudio = true,
+                AfkAttackedOverlay = true,
+                AfkAttackedAudio = true,
                 ChChainOverlay = true,
                 ChChainWarningAudio = true,
                 ChChainWarningOverlay = true,

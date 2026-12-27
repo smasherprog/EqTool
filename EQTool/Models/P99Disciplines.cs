@@ -74,6 +74,15 @@ namespace EQTool.Models
             ["Puretone Discipline"] = TimeSpan.FromMinutes(4),
         };
 
+        private const string CooldownSuffix = " Cooldown";
+
+        // Whether a timer row's name is a discipline's cooldown, e.g. "Evasive Discipline Cooldown"
+        public static bool IsCooldownName(string rowName)
+        {
+            return rowName != null && rowName.EndsWith(CooldownSuffix) &&
+                IsDiscipline(rowName.Substring(0, rowName.Length - CooldownSuffix.Length));
+        }
+
         public static bool IsDiscipline(string spellName)
         {
             return !string.IsNullOrEmpty(spellName) && Durations.ContainsKey(spellName);
