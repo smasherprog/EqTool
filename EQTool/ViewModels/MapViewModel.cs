@@ -84,6 +84,7 @@ namespace EQTool.ViewModels
         private PlayerLocationCircle PlayerLocation;
         public ObservableCollection<PlayerLocation> Players { get; set; }
         private Canvas Canvas;
+        private MapLines MapLines;
         private float CurrentScaling = 1.0f;
         private readonly float Zoomfactor = 1.1f;
         private bool _dragging;
@@ -240,24 +241,8 @@ namespace EQTool.ViewModels
                     ZoneName = zone;
                     Debug.WriteLine($"Loading: {zone}");
                     MapOffset = map.Offset;
-                    var linethickness = MapViewModelService.MapLinethickness(AABB);
-                    foreach (var item in map.Lines)
-                    {
-                        var c = EQMapColor.GetThemedColors(item.Color);
-                        var colorstuff = new SolidColorBrush(c.DarkColor);
-                        var l = new Line
-                        {
-                            Tag = item,
-                            X1 = item.Points[0].X,
-                            Y1 = item.Points[0].Y,
-                            X2 = item.Points[1].X,
-                            Y2 = item.Points[1].Y,
-                            StrokeThickness = linethickness,
-                            Stroke = colorstuff,
-                            RenderTransform = Transform
-                        };
-                        _ = canvas.Children.Add(l);
-                    }
+                    MapLines = new MapLines(map.Lines, MapViewModelService.MapLinethickness(AABB)) { RenderTransform = Transform };
+                    _ = canvas.Children.Add(MapLines);
 
                     Debug.WriteLine($"Labels: {map.Labels.Count}");
                     var locationdotsize = MapViewModelService.PlayerEllipsesSize(AABB);
@@ -462,19 +447,10 @@ namespace EQTool.ViewModels
                 if (!zoneinfo.ShowAllMapLevels && Canvas.Children.Count > 0)
                 {
                     var lastloc = new Point3D(-(value1.Y + MapOffset.X), -(value1.X + MapOffset.Y), Lastlocation.Z);
+                    MapLines.FadeByHeight(lastloc.Z, zoneinfo);
                     foreach (var child in Canvas.Children)
                     {
-                        if (child is Line a)
-                        {
-                            var m = a.Tag as MapLine;
-                            //Debug.WriteLine($"{m.Points[0].Z}");
-                            //Debug.WriteLine($"{m.Points[1].Z}");
-                            //Debug.WriteLine($"{lastloc.Z}");
-                            var shortestdistance = Math.Abs(m.Points[0].Z - lastloc.Z);
-                            shortestdistance = Math.Min(Math.Abs(m.Points[1].Z - lastloc.Z), shortestdistance);
-                            MapOpacityHelper.AdjustOpacity(shortestdistance, a, zoneinfo);
-                        }
-                        else if (child is TextBlock t)
+                        if (child is TextBlock t)
                         {
                             MapOpacityHelper.AdjustOpacity(t, zoneinfo, lastloc);
                         }
@@ -937,29 +913,38 @@ namespace EQTool.ViewModels
             }
             appDispatcher.DispatchUI(() =>
             {
+                // The server keeps sending the old zone's players until your first /loc in the new zone.
+                if (Zones.TranslateToMapName(e.Zone) != ZoneName)
+                {
+                    return;
+                }
+
+                var newlocation = new Point3D(e.X.Value, e.Y.Value, e.Z.Value);
+                var oldlocation = newlocation;
                 var p = Players.FirstOrDefault(a => a.Player?.Name == e.Name);
                 if (p == null)
                 {
-                    var playerloc = AddPlayerToCanvas(e);
-                    playerloc.LastSeen = DateTime.Now;
-                    Players.Add(playerloc);
+                    p = AddPlayerToCanvas(e);
+                    Players.Add(p);
                 }
                 else
                 {
-                    MapViewModelService.UpdateLocation(new UpdateLocationData
-                    {
-                        Trackingdistance = GetTrackingDistance(e),
-                        CurrentScaling = CurrentScaling,
-                        MapOffset = MapOffset,
-                        Oldlocation = new Point3D(p.Player.X.Value, p.Player.Y.Value, p.Player.Z.Value),
-                        Newlocation = new Point3D(e.X.Value, e.Y.Value, e.Z.Value),
-                        PlayerLocationCircle = p,
-                        Transform = Transform,
-                        EllipseTransform = EllipseTransform
-                    });
-                    p.Player = e;
-                    p.LastSeen = DateTime.Now;
+                    oldlocation = new Point3D(p.Player.X.Value, p.Player.Y.Value, p.Player.Z.Value);
                 }
+
+                MapViewModelService.UpdateLocation(new UpdateLocationData
+                {
+                    Trackingdistance = GetTrackingDistance(e),
+                    CurrentScaling = CurrentScaling,
+                    MapOffset = MapOffset,
+                    Oldlocation = oldlocation,
+                    Newlocation = newlocation,
+                    PlayerLocationCircle = p,
+                    Transform = Transform,
+                    EllipseTransform = EllipseTransform
+                });
+                p.Player = e;
+                p.LastSeen = DateTime.Now;
             });
         }
 

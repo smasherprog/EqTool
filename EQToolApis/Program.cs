@@ -247,6 +247,8 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<EQToolContext>();
+    // adding an index to a big table can take longer than the default 30 seconds
+    db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
     db.Database.Migrate();
 
     var zones = Zones.ZoneInfoMap;

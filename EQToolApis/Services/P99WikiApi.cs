@@ -92,7 +92,7 @@ namespace EQToolApis.Services
                     }
                     else if (response.StartsWith("Disambig"))
                     {
-                        name = Disambig(response, zone);
+                        name = WikiDisambig.FindPage(response, zone);
                         if (!string.IsNullOrWhiteSpace(name))
                         {
                             name = HttpUtility.UrlEncode(name.Replace(' ', '_'));
@@ -169,68 +169,6 @@ namespace EQToolApis.Services
             }
 
             return string.Empty;
-        }
-
-        private class DisambigData
-        {
-            public string Name { get; set; }
-            public string ZonePart { get; set; }
-        }
-        private static string Disambig(string response, string zone)
-        {
-            var splits = response.Split('\n').Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Where(a => !string.IsNullOrWhiteSpace(a)).Where(a => a.Contains("Disambig")).ToList();
-            var data = new List<DisambigData>();
-            foreach (var item in splits)
-            {
-                var r = new DisambigData();
-                var indexof = item.IndexOf("[[");
-                if (indexof == -1)
-                {
-                    continue;
-                }
-                var name = item[(indexof + 2)..];
-                indexof = name.IndexOf("]]");
-                if (indexof == -1)
-                {
-                    continue;
-                }
-                name = name[..indexof];
-                r.Name = name?.Trim();
-                r.ZonePart = r.Name;
-                data.Add(r);
-                indexof = name.IndexOf("(");
-                if (indexof == -1)
-                {
-                    continue;
-                }
-                var zonefromdata = name[(indexof + 1)..];
-                indexof = zonefromdata.IndexOf(")");
-                if (indexof == -1)
-                {
-                    continue;
-                }
-                name = zonefromdata[..indexof];
-                r.ZonePart = name;
-            }
-            zone = zone?.ToLower() ?? string.Empty;
-            var zonnamemapper = Zones.ZoneNameMapper.FirstOrDefault(a => a.Value == zone);
-
-            foreach (var item in data)
-            {
-                if (item.ZonePart.Contains(zone))
-                {
-                    return item.Name;
-                }
-                else if (!string.IsNullOrWhiteSpace(zonnamemapper.Key) && item.ZonePart.ToLower().Contains(zonnamemapper.Key))
-                {
-                    return item.Name;
-                }
-            }
-
-            data = data.Where(a => !Zones.ZoneNames.Any(b => a.ZonePart.ToLower().Contains(b))).ToList();
-            data = data.Where(a => !Zones.ZoneWhoMapper.Keys.Any(b => a.ZonePart.ToLower().Contains(b.ToLower()))).ToList();
-            data = data.Where(a => !Zones.ZoneNameMapper.Keys.Any(b => a.ZonePart.ToLower().Contains(b.ToLower()))).ToList();
-            return data.FirstOrDefault()?.Name;
         }
     }
 }

@@ -20,18 +20,13 @@ namespace EQTool.Services
         private readonly IAppDispatcher appDispatcher;
 
         private readonly Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player> AllPlayers = new Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player>(StringComparer.InvariantCultureIgnoreCase);
-        private readonly Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player> PlayersInZones = new Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player>(StringComparer.InvariantCultureIgnoreCase);
         private readonly Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player> DirtyPlayers = new Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player>(StringComparer.InvariantCultureIgnoreCase);
-        private string CurrentZone;
         private readonly System.Timers.Timer UITimer;
         private readonly object ContainerLock = new object();
 
         public PlayerTrackerService(IAppDispatcher appDispatcher, LogEvents logEvents, ActivePlayer activePlayer, PigParseApi pigParseApi, LoggingService loggingService, SpellWindowViewModel spellWindowViewModel)
         {
-            CurrentZone = activePlayer.Player?.Zone;
             this.logEvents = logEvents;
-            this.logEvents.YouZonedEvent += LogParser_PlayerZonedEvent;
-            this.logEvents.AfterPlayerChangedEvent += LogEvents_AfterPayerChangedEvent;
             this.logEvents.WhoPlayerEvent += LogParser_WhoPlayerEvent;
             UITimer = new System.Timers.Timer(20000);// every 20 seconds
             UITimer.Elapsed += UITimer_Elapsed;
@@ -41,11 +36,6 @@ namespace EQTool.Services
             this.loggingService = loggingService;
             this.spellWindowViewModel = spellWindowViewModel;
             this.appDispatcher = appDispatcher;
-        }
-
-        private void LogEvents_AfterPayerChangedEvent(object sender, AfterPlayerChangedEvent e)
-        {
-            CurrentZone = activePlayer.Player?.Zone;
         }
 
         public bool IsPlayer(string name)
@@ -207,26 +197,8 @@ namespace EQTool.Services
                     }
                     Debug.WriteLine($"Adding {e.PlayerInfo.Name} {e.PlayerInfo.Level} {e.PlayerInfo.GuildName} {e.PlayerInfo.PlayerClass}");
                 }
-
-                if (!PlayersInZones.ContainsKey(e.PlayerInfo.Name))
-                {
-                    PlayersInZones[e.PlayerInfo.Name] = e.PlayerInfo;
-                }
             }
 
-        }
-
-        private void LogParser_PlayerZonedEvent(object sender, YouZonedEvent e)
-        {
-            lock (ContainerLock)
-            {
-                if (CurrentZone != activePlayer.Player?.Zone)
-                {
-                    CurrentZone = activePlayer.Player?.Zone;
-                    Debug.WriteLine("Clearing zone Players");
-                    PlayersInZones.Clear();
-                }
-            }
         }
     }
 }

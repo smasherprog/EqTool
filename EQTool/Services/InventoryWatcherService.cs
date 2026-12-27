@@ -45,12 +45,6 @@ namespace EQTool.Services
             _watcher.Changed += OnFileChanged;
         }
 
-        public void UpdateDirectory()
-        {
-            Dispose();
-            Start();
-        }
-
         private void OnFileChanged(object sender, FileSystemEventArgs e)
         {
             if (string.IsNullOrEmpty(_settings.DiscordId) || string.IsNullOrEmpty(_settings.DiscordApiToken))

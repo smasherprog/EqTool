@@ -1,6 +1,7 @@
 ﻿using EQTool.Services;
 using EQTool.ViewModels;
 using EQTool.ViewModels.SpellWindow;
+using EQToolShared;
 using EQToolShared.HubModels;
 using EQToolShared.Map;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -100,6 +101,7 @@ namespace EQTool.Models
             this.logEvents.AfterPlayerChangedEvent += (s, e) => JoinServerGroup();
             this.logEvents.PlayerLocationEvent += SendMyLocationToOthers;
             this.logEvents.CampEvent += LogParser_CampEvent;
+            this.logEvents.YouZonedEvent += LogEvents_YouZonedEvent;
             this.logEvents.DragonRoarEvent += SendDragonRoarToOthers;
             this.logEvents.TombstoneShareEvent += SendTombstoneToOthers;
             timer = new System.Timers.Timer();
@@ -120,6 +122,17 @@ namespace EQTool.Models
         private void LogParser_CampEvent(object sender, CampEvent e)
         {
             LastPlayer = null;
+        }
+
+        private void LogEvents_YouZonedEvent(object sender, YouZonedEvent e)
+        {
+            // The last location is from before zoning, so stop resending it until the next /loc.
+            // /who also raises this event without the player moving, so only forget the location
+            // when the player really entered a zone or the zone is a different one.
+            if (e.Line?.StartsWith("You have entered ") == true || Zones.TranslateToMapName(e.ShortName) != Zones.TranslateToMapName(LastPlayer?.Zone))
+            {
+                LastPlayer = null;
+            }
         }
 
         private void Timer_Elapsed(object sender, ElapsedEventArgs e)

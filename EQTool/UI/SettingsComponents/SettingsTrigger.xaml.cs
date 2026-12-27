@@ -117,17 +117,22 @@ namespace EQTool.UI.SettingsComponents
             {
                 return;
             }
-            if (activePlayer.Player == null)
+            var player = activePlayer.Player;
+            if (player == null)
             {
                 return;
             }
+
+            // A zone-restricted trigger only fires in its zone, so stand in that zone for the test.
+            // The player's real zone is put back once the line has run.
+            var realZone = player.Zone;
             if (!string.IsNullOrWhiteSpace(trigger.Zone))
             {
-                activePlayer.Player.Zone = trigger.Zone;
+                player.Zone = trigger.Zone;
             }
 
             // {c} expands to the current player, as it does when the live handler fires the trigger
-            trigger.PlayerName = activePlayer.Player.Name ?? string.Empty;
+            trigger.PlayerName = player.Name ?? string.Empty;
 
             // The live handler only fires saved, enabled triggers, and gives each line (or landing)
             // to the first trigger that matches it, so note whether it fires this one while the line
@@ -162,6 +167,7 @@ namespace EQTool.UI.SettingsComponents
             {
                 triggerHandler.TriggerFired -= OnTriggerFired;
                 logEvents.SpellLandedEvent -= OnSpellLanded;
+                player.Zone = realZone;
             }
 
             var matched = trigger.IsSpellTrigger ? landing != null : trigger.Matches(line);

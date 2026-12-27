@@ -1,4 +1,5 @@
 ﻿using EQTool.ViewModels;
+using EQTool.ViewModels.SpellWindow;
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -43,6 +44,28 @@ namespace EQTool.Services
         }
 
 
+        private DateTime lastCheck = DateTime.MinValue;
+
+        // Whether to check for an update now: the player is away and an update wouldn't lose more than
+        // one running timer. At most once an hour, as GitHub limits how often it can be asked.
+        internal bool TryStartCheck(TimeSpan idletime, DateTime now)
+        {
+            if ((now - lastCheck).TotalHours < 1 || (now - logParser.LastYouActivity).TotalMinutes <= 10 || idletime.TotalMinutes <= 10)
+            {
+                return false;
+            }
+
+            var fewtimers = false;
+            // the boats and the server's roll timers are listed for everyone and come back after a
+            // restart, so they don't count as running timers
+            appDispatcher.DispatchUI(() => fewtimers = spellWindowViewModel.SpellList.Count(a => a.SpellViewModelType != SpellViewModelType.Boat && !SpellWindowViewModel.IsServerTimer(a)) < 2);
+            if (fewtimers)
+            {
+                lastCheck = now;
+            }
+            return fewtimers;
+        }
+
         private bool updatecalled = false;
         private void UpdateTimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
         {
@@ -53,8 +76,7 @@ namespace EQTool.Services
             updatecalled = true;
             try
             {
-                var idletime = GetIdleTime();
-                if (spellWindowViewModel?.SpellList.Count() < 2 && (DateTime.Now - logParser.LastYouActivity).TotalMinutes > 10 && idletime.TotalMinutes > 10)
+                if (TryStartCheck(GetIdleTime(), DateTime.Now))
                 {
                     UpdateService.CheckForUpdates(App.Version, App.VersionType, appDispatcher, loggingService, false);
                 }

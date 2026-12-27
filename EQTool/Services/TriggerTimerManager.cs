@@ -110,11 +110,7 @@ namespace EQTool.Services
                             existing.Duration = duration;
                             existing.EndingFired = false;
                             existing.Values = trigger.CaptureValues();
-                            appDispatcher.DispatchUI(() =>
-                            {
-                                existing.ViewModel.TotalDuration = duration;
-                                existing.ViewModel.TotalRemainingDuration = duration;
-                            });
+                            RestartRow(existing);
                             FireOverlayBar(trigger, name, duration);
                             return;
                         }
@@ -154,6 +150,22 @@ namespace EQTool.Services
                 spellWindowViewModel.TryAdd(vm, allowDuplicates: true);
                 FireOverlayBar(trigger, name, duration);
             }
+        }
+
+        // Sets a timer's row back to its full duration. The window drops a row on its own when it
+        // expires or its spell wears off, so the row may need listing again; it may also still be
+        // there, and listed twice it would count down twice as fast.
+        private void RestartRow(ActiveTimer t)
+        {
+            appDispatcher.DispatchUI(() =>
+            {
+                t.ViewModel.TotalDuration = t.Duration;
+                t.ViewModel.TotalRemainingDuration = t.Duration;
+                if (!spellWindowViewModel.SpellList.Contains(t.ViewModel))
+                {
+                    spellWindowViewModel.TryAdd(t.ViewModel, allowDuplicates: true);
+                }
+            });
         }
 
         // The spell window group for a timer on the given target, named the way SpellHandlerService
@@ -345,12 +357,7 @@ namespace EQTool.Services
                             // re-arm a repeating timer
                             t.EndTimeUtc = now.Add(t.Duration);
                             t.EndingFired = false;
-                            appDispatcher.DispatchUI(() =>
-                            {
-                                t.ViewModel.TotalDuration = t.Duration;
-                                t.ViewModel.TotalRemainingDuration = t.Duration;
-                                spellWindowViewModel.TryAdd(t.ViewModel, allowDuplicates: true);
-                            });
+                            RestartRow(t);
                             FireOverlayBar(t.Trigger, t.ViewModel.Name, t.Duration);
                         }
                         else

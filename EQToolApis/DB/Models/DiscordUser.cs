@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
 namespace EQToolApis.DB.Models
 {
+    [Index(nameof(DiscordId)), Index(nameof(ApiToken))]
     public class DiscordUser
     {
         public int DiscordUserId { get; set; }

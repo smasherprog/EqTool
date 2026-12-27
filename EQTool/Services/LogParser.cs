@@ -25,6 +25,11 @@ namespace EQTool.Services
         // Poll fires on thread-pool threads; a plain check-then-set race would let two
         // batches' slices interleave and parse log lines out of order.
         private int Processing = 0;
+        // Each character has its own log file, so the newest file shows who is logged in. That
+        // rarely changes, so it is checked less often than the current file is read.
+        private const int CharacterCheckMilliseconds = 1000;
+        private long nextCharacterCheck = 0;
+        private bool logFolderFound = false;
         public DateTime LastYouActivity { get; private set; } = DateTime.Now.AddMonths(-1);
         public DateTime LastEntryDateTime { get; private set; } = DateTime.Now;
         private int LineCounter = 0;
@@ -169,19 +174,16 @@ namespace EQTool.Services
             }
             try
             {
-                FindEq.LogFileInfo logfounddata = null;
-                try
+                if (Environment.TickCount64 >= nextCharacterCheck)
                 {
-                    logfounddata = FindEq.GetLogFileLocation(new FindEq.FindEQData { EqBaseLocation = settings.DefaultEqDirectory, EQlogLocation = settings.EqLogDirectory });
+                    logFolderFound = FindLoggedInCharacter();
+                    nextCharacterCheck = Environment.TickCount64 + CharacterCheckMilliseconds;
                 }
-                catch { }
-                if (logfounddata == null || !logfounddata.Found)
+                if (!logFolderFound)
                 {
                     return;
                 }
 
-                settings.EqLogDirectory = logfounddata.Location;
-                UpdatePlayer();
                 var filepath = activePlayer.LogFileName;
                 if (string.IsNullOrWhiteSpace(filepath))
                 {
@@ -224,13 +226,27 @@ namespace EQTool.Services
             }
         }
 
-        private void UpdatePlayer()
+        // Returns false when there is no log folder to read from.
+        private bool FindLoggedInCharacter()
         {
+            FindEq.LogFileInfo logfounddata = null;
+            try
+            {
+                logfounddata = FindEq.GetLogFileLocation(new FindEq.FindEQData { EqBaseLocation = settings.DefaultEqDirectory, EQlogLocation = settings.EqLogDirectory });
+            }
+            catch { }
+            if (logfounddata == null || !logfounddata.Found)
+            {
+                return false;
+            }
+
+            settings.EqLogDirectory = logfounddata.Location;
             var playerchanged = activePlayer.Update(appDispatcher);
             if (playerchanged)
             {
                 toolSettingsLoad.Save(settings);
             }
+            return true;
         }
 
         public void Dispose()

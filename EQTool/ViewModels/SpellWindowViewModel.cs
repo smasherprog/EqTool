@@ -660,6 +660,12 @@ namespace EQTool.ViewModels
             return item.GroupName == EQSpells.SpaceYou || (item is DisciplineTimerViewModel disc && disc.IsYou);
         }
 
+        // the roll timers that UpdateAPITimers lists for every player on the server
+        internal static bool IsServerTimer(BaseTriggerViewModel item)
+        {
+            return item.SpellViewModelType == SpellViewModelType.Timer && (item.Name.StartsWith(CustomTimer.Ring8) || item.Name.StartsWith(CustomTimer.ScoutTime));
+        }
+
         private Spell RollTimerIcon = null;
         public void UpdateAPITimers()
         {
@@ -678,7 +684,7 @@ namespace EQTool.ViewModels
                 var timersData = pigParseApi.GetRollTimers(s.Value);
                 appDispatcher.DispatchUI(() =>
                 {
-                    var existing = SpellList.Where(a => a.SpellViewModelType == SpellViewModelType.Timer && (a.Name.StartsWith("Ring 8 Roll Timer") || a.Name.StartsWith("Scout Charisa Timer"))).ToList();
+                    var existing = SpellList.Where(IsServerTimer).ToList();
                     foreach (var item in existing)
                     {
                         _ = SpellList.Remove(item);

@@ -12,6 +12,7 @@ namespace EQTool.Services.Handlers
     public class SlainHandler : BaseHandler
     {
         private readonly SpellWindowViewModel spellWindowViewModel;
+        private readonly TriggerTimerManager triggerTimerManager;
         private readonly PlayerTrackerService playerTrackerService;
         private readonly EQSpells spells;
         private readonly FightHistory fightHistory;
@@ -38,8 +39,10 @@ namespace EQTool.Services.Handlers
             EQSpells spells,
             FightHistory fightHistory,
             SpellWindowViewModel spellWindowViewModel,
+            TriggerTimerManager triggerTimerManager,
             BaseHandlerData baseHandlerData) : base(baseHandlerData)
         {
+            this.triggerTimerManager = triggerTimerManager;
             this.fightHistory = fightHistory;
             this.spells = spells;
             this.playerTrackerService = playerTrackerService;
@@ -224,6 +227,7 @@ namespace EQTool.Services.Handlers
                 foreach (var item in grp)
                 {
                     _ = spellWindowViewModel.SpellList.Remove(item);
+                    triggerTimerManager.Remove(item);
                 }
 
                 var exisitngdeathentry = spellWindowViewModel.SpellList.FirstOrDefault(a => string.Equals(a.Name, add.Name, StringComparison.OrdinalIgnoreCase) && CustomTimer.CustomerTime == a.GroupName);

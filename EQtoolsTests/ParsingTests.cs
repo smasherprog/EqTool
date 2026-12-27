@@ -1,4 +1,4 @@
-﻿using EQTool.Services;
+﻿using EQToolShared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 
@@ -23,7 +23,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void ParseOrcCenturion()
         {
-            var result = WikiApi.Disambig(ResponseFromServer, "Crushbone");
+            var result = WikiDisambig.FindPage(ResponseFromServer, "Crushbone");
             Assert.AreEqual("Orc Legionnaire (Crushbone)", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }
@@ -31,7 +31,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void ParseOrcCenturion1()
         {
-            var result = WikiApi.Disambig(ResponseFromServer, "crushbone");
+            var result = WikiDisambig.FindPage(ResponseFromServer, "crushbone");
             Assert.AreEqual("Orc Legionnaire (Crushbone)", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }
@@ -39,7 +39,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void ParseOrcCenturion_nozone()
         {
-            var result = WikiApi.Disambig(ResponseFromServer, null);
+            var result = WikiDisambig.FindPage(ResponseFromServer, null);
             Assert.AreEqual("Orc Legionnaire (Crushbone)", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }
@@ -47,7 +47,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void ParseOrcCenturion_oasis()
         {
-            var result = WikiApi.Disambig(ResponseFromServer, "oasis");
+            var result = WikiDisambig.FindPage(ResponseFromServer, "oasis");
             Assert.AreEqual("Orc Legionnaire (Deathfist)", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }
@@ -63,7 +63,7 @@ The frequently hunted Ancient Cyclops appears in four different zones, although 
         [TestMethod]
         public void ParseAnAncientCycplosoot()
         {
-            var result = WikiApi.Disambig(ResponseFromServer1, "oot");
+            var result = WikiDisambig.FindPage(ResponseFromServer1, "oot");
             Assert.AreEqual("an ancient cyclops (Ocean of Tears)", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }
@@ -71,7 +71,7 @@ The frequently hunted Ancient Cyclops appears in four different zones, although 
         [TestMethod]
         public void ParseAnAncientCycplossro()
         {
-            var result = WikiApi.Disambig(ResponseFromServer1, "sro");
+            var result = WikiDisambig.FindPage(ResponseFromServer1, "sro");
             Assert.AreEqual("an ancient cyclops (Southern Ro)", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }
@@ -103,7 +103,7 @@ Lizardmen should never be confused with [[Iksar]]s, who are more properly '''man
         [TestMethod]
         public void ParseAnDisambig()
         {
-            var result = WikiApi.Disambig(ResponseFromServer2, "oot");
+            var result = WikiDisambig.FindPage(ResponseFromServer2, "oot");
             Assert.AreEqual("Languages|Lizardman, the language of the Iksar race", result);
             // Assert.AreEqual("[[Lava Breath]], Enrage, Summon, Uncharmable, Unfearable, Unmezzable, See Invis", model.Special);
         }

@@ -35,6 +35,8 @@ namespace EQToolApis.Hubs
                 if (player.GroupName != playerLocation.GroupName)
                 {
                     await Groups.RemoveFromGroupAsync(Context.ConnectionId, player.GroupName);
+                    // Take the player off the maps of the zone they left.
+                    await Clients.Group(player.GroupName).SendAsync("PlayerDisconnected", player);
                     await Groups.AddToGroupAsync(Context.ConnectionId, playerLocation.GroupName);
                     player.Name = playerLocation.Name;
                     player.GuildName = playerLocation.GuildName;

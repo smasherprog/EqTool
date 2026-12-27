@@ -33,22 +33,6 @@ namespace EQTool.ViewModels
             }
         }
 
-        public void UpdateStuff()
-        {
-            OnPropertyChanged(nameof(EntityList));
-        }
-
-        private SessionPlayerDamage _LastPlayerDamage = null;
-        public SessionPlayerDamage LastPlayerDamage
-        {
-            get => _LastPlayerDamage;
-            set
-            {
-                _LastPlayerDamage = value;
-                OnPropertyChanged();
-            }
-        }
-
         private SessionPlayerDamage _SessionPlayerDamage = null;
         public SessionPlayerDamage SessionPlayerDamage
         {

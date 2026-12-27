@@ -3,6 +3,7 @@ using EQTool.Models;
 using EQTool.Services;
 using EQTool.ViewModels;
 using EQTool.ViewModels.SpellWindow;
+using EQtoolsTests.Fakes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
@@ -197,6 +198,58 @@ namespace EQtoolsTests
 
             Assert.AreEqual(" a fiery watcher", Timers("Tashanian").Single().GroupName);
             Assert.AreEqual(" a fiery watcher", Timers("Turgur's Insects").Single().GroupName);
+        }
+
+        // the next mob of the same name is called while the first one's timer would still be running
+        [TestMethod]
+        public void CallAfterAKillStartsANewTimer()
+        {
+            logParser.Push("Elci says out of character, 'TASH -- a fiery watcher'", DateTime.Now);
+            logParser.Push("A fiery watcher has been slain by Elci!", DateTime.Now);
+            Assert.IsEmpty(Timers("Tashanian"));
+
+            logParser.Push("Elci says out of character, 'TASH -- a fiery watcher'", DateTime.Now);
+
+            var timer = Timers("Tashanian").Single();
+            Assert.AreEqual(" a fiery watcher", timer.GroupName);
+            Assert.AreEqual(TimeSpan.FromMinutes(13), timer.TotalRemainingDuration);
+        }
+
+        [TestMethod]
+        public void CallAfterTheSpellWoreOffShowsItsTimerAgain()
+        {
+            logParser.Push("Elci says out of character, 'TASH -- a fiery watcher'", DateTime.Now);
+            logParser.Push("Your Tashanian spell has worn off.", DateTime.Now);
+            Assert.IsEmpty(Timers("Tashanian"));
+
+            logParser.Push("Elci says out of character, 'TASH -- a fiery watcher'", DateTime.Now);
+
+            Assert.AreEqual(TimeSpan.FromMinutes(13), Timers("Tashanian").Single().TotalRemainingDuration);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void TimerEndedOnlyFiresWhileTheMobIsAlive(bool killed)
+        {
+            var tash = container.Resolve<EQToolSettings>().Triggers.Last(a => a.BuiltInId == BuiltInTriggers.TashBuiltInId);
+            container.Resolve<EQToolSettings>().Triggers.RemoveAll(a => a != tash);
+            tash.TimerEnded = new TriggerTimerEnded
+            {
+                Enabled = true,
+                Output = new TriggerOutput { AudioType = TriggerAudioType.TextToSpeech, TtsText = "tash ended" }
+            };
+            var spoken = new List<string>();
+            ((TextToSpeachFake)container.Resolve<ITextToSpeach>()).TextToSpeachCallback = spoken.Add;
+
+            logParser.Push("Elci says out of character, 'TASH -- a fiery watcher'", DateTime.Now);
+            if (killed)
+            {
+                logParser.Push("A fiery watcher has been slain by Elci!", DateTime.Now);
+            }
+            container.Resolve<TriggerTimerManager>().Tick(DateTime.UtcNow.AddMinutes(14));
+
+            Assert.AreEqual(!killed, spoken.Contains("tash ended"));
         }
 
         // Chat writes "a fiery watcher" where a landing line starts "A fiery watcher", and the window

@@ -16,12 +16,6 @@ namespace EQToolApis.Controllers
             this.dbcontext = dbcontext;
         }
 
-        [Route("getall")]
-        public List<EQToolShared.APIModels.PlayerControllerModels.Player> Get()
-        {
-            return dbcontext.Players.ToList().Map();
-        }
-
         [Route("getbyname")]
         public List<EQToolShared.APIModels.PlayerControllerModels.Player> GetGetByName([FromQuery] PlayerRequest playerRequest)
         {
@@ -31,7 +25,12 @@ namespace EQToolApis.Controllers
         [Route("getbynames"), HttpPost]
         public List<EQToolShared.APIModels.PlayerControllerModels.Player> GetByNames([FromBody] PlayerRequest playerRequest)
         {
-            var names = playerRequest.Players.Select(a => a.Trim()).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct().ToList();
+            if (playerRequest?.Players == null)
+            {
+                return [];
+            }
+
+            var names = playerRequest.Players.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct().ToList();
             return dbcontext.Players.Where(a => names.Contains(a.Name) && a.Server == playerRequest.Server).ToList().Map();
         }
 
@@ -44,9 +43,15 @@ namespace EQToolApis.Controllers
                 return;
             }
 
-            var players = model.Players?.Select(a => a.Name).Distinct().ToList() ?? new List<string>();
+            var updates = model?.Players?.Where(a => !string.IsNullOrWhiteSpace(a?.Name)).ToList();
+            if (updates == null || updates.Count == 0)
+            {
+                return;
+            }
+
+            var players = updates.Select(a => a.Name).Distinct().ToList();
             var dbplayers = dbcontext.Players.Where(a => players.Contains(a.Name) && a.Server == model.Server).ToList();
-            foreach (var item in model.Players)
+            foreach (var item in updates)
             {
                 var apilog = new APILog
                 {

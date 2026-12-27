@@ -55,11 +55,13 @@ namespace EQTool.Services.Map
             {
                 return;
             }
-            var newdir = new Point3D(locationData.Newlocation.X, locationData.Newlocation.Y, 0) - new Point3D(locationData.Oldlocation.X, locationData.Oldlocation.Y, 0);
-            newdir.Normalize();
-            var angle = GetAngleBetweenPoints(new Point3D(locationData.Newlocation.X, locationData.Newlocation.Y, 0), new Point3D(locationData.Oldlocation.X, locationData.Oldlocation.Y, 0)) * -1;
-
-            locationData.PlayerLocationCircle.ArrowLine.RotateTransform = new RotateTransform(angle);
+            // The arrow points the way the player last moved, so keep it when they haven't moved:
+            // panning, zooming and repeated locations all come through here with the same location.
+            if (locationData.Newlocation.X != locationData.Oldlocation.X || locationData.Newlocation.Y != locationData.Oldlocation.Y)
+            {
+                var angle = GetAngleBetweenPoints(locationData.Newlocation, locationData.Oldlocation) * -1;
+                locationData.PlayerLocationCircle.ArrowLine.RotateTransform = new RotateTransform(angle);
+            }
             Canvas.SetLeft(locationData.PlayerLocationCircle.ArrowLine, -(locationData.Newlocation.Y + locationData.MapOffset.X) * locationData.CurrentScaling);
             Canvas.SetTop(locationData.PlayerLocationCircle.ArrowLine, -(locationData.Newlocation.X + locationData.MapOffset.Y) * locationData.CurrentScaling);
 
