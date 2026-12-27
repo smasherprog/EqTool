@@ -456,7 +456,7 @@ namespace EQtoolsTests
         public void Parse23()
         {
             var chaindata = new ChainData();
-            var chain = new CompleteHealEvent();
+            var chain = new CompleteHealEvent { IsTest = false };
             chaindata.YourChainOrder = "bbb";
             chaindata.HighestOrder = "zzz";
             chain.Position = "aaa";

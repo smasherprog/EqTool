@@ -15,7 +15,7 @@ namespace EQToolApis.DB.Models
         public Servers Server { get; set; }
     }
 
-    [PrimaryKey(nameof(EQAuctionPlayerId)), Index(nameof(Server))]
+    [PrimaryKey(nameof(EQAuctionPlayerId)), Index(nameof(Server)), Index(nameof(Name), nameof(Server))]
     public class EQAuctionPlayerV2
     {
         public int EQAuctionPlayerId { get; set; }

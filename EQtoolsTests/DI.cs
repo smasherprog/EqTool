@@ -46,8 +46,8 @@ namespace EQtoolsTests
                     },
                     Triggers = new System.Collections.Generic.List<Trigger>()
                 };
-                // Mirror the app: seed the built-in triggers into the trigger list (only the
-                // top-level Encounters folder is enabled; tests enable others as needed).
+                // Mirror the app: seed the built-in triggers into the trigger list, each with its
+                // default enabled state (tests switch them off or on as needed).
                 _ = EQToolSettingsLoad.SyncBuiltInTriggers(s);
                 return s;
             }).AsSelf().SingleInstance();
@@ -91,6 +91,8 @@ namespace EQtoolsTests
             // singletons in the app too: a second TriggerTimerManager wouldn't see the timers the trigger handler started
             _ = builder.RegisterType<EQTool.Services.TriggerActionExecutor>().AsSelf().SingleInstance();
             _ = builder.RegisterType<EQTool.Services.TriggerTimerManager>().AsSelf().SingleInstance();
+            _ = builder.RegisterType<EQTool.Services.PlayerTrackerService>().AsSelf().SingleInstance();
+            _ = builder.RegisterType<EQTool.Services.ZoneActivityTrackingService>().AsSelf().SingleInstance();
             _ = builder.RegisterType<FightHistory>().AsSelf().SingleInstance();
             _ = builder.RegisterType<SpellDurations>().AsSelf().SingleInstance();
             _ = builder.RegisterType<EQTool.Services.IO.FileReader>().As<EQTool.Services.IO.IFileReader>().SingleInstance();

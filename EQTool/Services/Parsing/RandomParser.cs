@@ -18,9 +18,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var m = Parse(line, timestamp, lineCounter);
+            var m = Parse(line, timestamp, lineCounter, isTest);
             if (m != null)
             {
                 logEvents.Handle(m);
@@ -29,7 +29,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public RandomRollEvent Parse(string line, DateTime timestamp, int lineCounter)
+        public RandomRollEvent Parse(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line.StartsWith(RollMessage))
             {
@@ -63,6 +63,7 @@ namespace EQTool.Services.Parsing
                             Roll = rollint,
                             TimeStamp = timestamp,
                             LineCounter = lineCounter,
+                            IsTest = isTest,
                             Line = line
                         };
                     }

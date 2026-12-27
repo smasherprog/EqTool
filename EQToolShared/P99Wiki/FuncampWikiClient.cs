@@ -164,7 +164,6 @@ namespace EQToolShared.P99Wiki
         /// <summary>
         /// Picks the page for a zone from titles such as "Orc Legionnaire (Crushbone)": first one whose
         /// parenthesized part names the zone, otherwise the first one that names no zone at all.
-        /// The same rules as the wikitext version in WikiApi.Disambig.
         /// </summary>
         public static string Choose(IEnumerable<string> titles, string zone)
         {

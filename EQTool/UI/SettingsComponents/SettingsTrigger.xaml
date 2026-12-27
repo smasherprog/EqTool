@@ -218,8 +218,7 @@
                                 <TextBlock Text="Display Icon" VerticalAlignment="Center" Margin="12,0,6,0"/>
                                 <ComboBox Width="180" VerticalAlignment="Center"
                                           ItemsSource="{Binding IconOptions}"
-                                          SelectedValuePath="name"
-                                          SelectedValue="{Binding Timer.IconName, Mode=TwoWay}"
+                                          SelectedItem="{Binding SelectedIcon, Mode=TwoWay}"
                                           ToolTip="Icon shown next to this timer in the Triggers window">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>

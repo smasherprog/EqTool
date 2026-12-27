@@ -1,5 +1,4 @@
 ﻿using EQTool.Services;
-using EQToolShared.Enums;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,29 +19,6 @@ namespace EQTool.Models
         // If it's this long they deserve a timer.
         public static TimeSpan MinimumRecastForYouCooldownTimer = TimeSpan.FromSeconds(18);
         public static TimeSpan MinimumRecastForOtherCooldownTimer = TimeSpan.FromSeconds(60);
-
-        // spells that we wish to count how many times they have been cast
-        public static readonly List<string> SpellsThatNeedCounts = new List<string>
-        {
-            "Mana Sieve",
-            "LowerElement",
-            "Concussion",
-            "Flame Lick",
-            "Jolt",
-            "Cinder Jolt",
-            "Rage of Vallon",
-            "Waves of the Deep Sea",
-            "Anarchy",
-            "Breath of the Sea",
-            "Frostbite",
-            "Judgment of Ice",
-            "Storm Strike",
-            "Shrieking Howl",
-            "Static Strike",
-            "Rage of Zek",
-            "Blinding Luminance",
-            "Flash of Light"
-        };
 
         // all the charm spells
         public static readonly List<string> Charms = new List<string>
@@ -80,15 +56,6 @@ namespace EQTool.Models
             "Calm",
             "Pacify",
             "Wake of Tranquility"
-        };
-
-        // bard spells for which we want resist/hit summaries
-        public static readonly List<string> BardSpellsThatNeedResists = new List<string>()
-        {
-            "Chords of Dissonance",
-            "Denon's Disruptive Discord",
-            "Selo's Chords of Cessation",
-            "Selo's Assonant Strane"
         };
 
         public static readonly List<string> IllusionPartialNames = new List<string>
@@ -185,13 +152,8 @@ namespace EQTool.Models
 
         private void BuildSpellInfo()
         {
-            BuildSpellInfo(Servers.Green);
-        }
-
-        public void BuildSpellInfo(Servers servers)
-        {
-            var spellicons = spellIcons.GetSpellIcons(servers);
-            var spells = parseSpells.GetSpells(servers);
+            var spellicons = spellIcons.GetSpellIcons();
+            var spells = parseSpells.GetSpells();
             foreach (var item in spells)
             {
                 var mappedspell = item.Map(spellicons);
@@ -234,7 +196,9 @@ namespace EQTool.Models
                 {
                     if (_CastOnYouSpells.TryGetValue(mappedspell.cast_on_you, out var innerval))
                     {
-                        if (!(mappedspell.Classes.Any() && mappedspell.SpellType == SpellType.Self))
+                        // a discipline always goes in, so an NPC spell sharing its message ("Whirlwind" with
+                        // Whirlwind Discipline's) can't hide it; MatchClosestLevelToSpell prefers the one with classes
+                        if (!(mappedspell.Classes.Any() && mappedspell.SpellType == SpellType.Self) || P99Disciplines.IsDiscipline(mappedspell.name))
                         {
                             _CastOnYouSpells[mappedspell.cast_on_you].Add(mappedspell);
                         }

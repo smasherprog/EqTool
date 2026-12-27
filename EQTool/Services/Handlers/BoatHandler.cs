@@ -17,7 +17,7 @@ namespace EQTool.Services.Handlers
         private void LogEvents_BoatEvent(object sender, BoatEvent e)
         {
             var s = activePlayer.Player?.Server;
-            if (s.HasValue)
+            if (s.HasValue && !e.IsTest)
             {
                 _ = Task.Factory.StartNew(() =>
                 {

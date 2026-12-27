@@ -25,6 +25,11 @@ namespace EQTool.Services
         // Poll fires on thread-pool threads; a plain check-then-set race would let two
         // batches' slices interleave and parse log lines out of order.
         private int Processing = 0;
+        // Each character has its own log file, so the newest file shows who is logged in. That
+        // rarely changes, so it is checked less often than the current file is read.
+        private const int CharacterCheckMilliseconds = 1000;
+        private long nextCharacterCheck = 0;
+        private bool logFolderFound = false;
         public DateTime LastYouActivity { get; private set; } = DateTime.Now.AddMonths(-1);
         public DateTime LastEntryDateTime { get; private set; } = DateTime.Now;
         private int LineCounter = 0;
@@ -84,15 +89,16 @@ namespace EQTool.Services
             UITimer.Enabled = true;
         }
 
-        public void Push(string line)
+        // isTest is for made-up lines from the settings window's Test buttons, see BaseLogParseEvent.IsTest.
+        public void Push(string line, bool isTest = false)
         {
             appDispatcher.DispatchUI(() =>
             {
-                MainRun(line);
+                MainRun(line, isTest);
             });
         }
 
-        public void Push(string message, DateTime datetime)
+        public void Push(string message, DateTime datetime, bool isTest = false)
         {
             var logtext = message?.Trim();
             if (string.IsNullOrWhiteSpace(logtext))
@@ -105,10 +111,10 @@ namespace EQTool.Services
                 var d = datetime;
                 logtext = "[" + d.ToString(format, CultureInfo.InvariantCulture) + "] " + logtext;
             }
-            Push(logtext);
+            Push(logtext, isTest);
         }
 
-        private void MainRun(string line1)
+        private void MainRun(string line1, bool isTest)
         {
             if (line1 == null || line1.Length < 27)
             {
@@ -125,7 +131,7 @@ namespace EQTool.Services
                 return;
             }
 
-            if (message.StartsWith("You"))
+            if (message.StartsWith("You") && !isTest)
             {
                 LastYouActivity = DateTime.Now;
             }
@@ -143,15 +149,15 @@ namespace EQTool.Services
 
             foreach (var handler in eqLogParsers)
             {
-                if (handler.Handle(message, timestamp, LineCounter))
+                if (handler.Handle(message, timestamp, LineCounter, isTest))
                 {
                     Debug.WriteLine($"--Handled by {handler.GetType().Name}: {line1}");
-                    lineParser.Handle(message, timestamp, LineCounter);
+                    lineParser.Handle(message, timestamp, LineCounter, isTest);
                     return;
                 }
             }
 
-            lineParser.Handle(message, timestamp, LineCounter);
+            lineParser.Handle(message, timestamp, LineCounter, isTest);
 #if !(DEBUG || TEST)
             }
             catch (Exception e)
@@ -169,19 +175,16 @@ namespace EQTool.Services
             }
             try
             {
-                FindEq.LogFileInfo logfounddata = null;
-                try
+                if (Environment.TickCount64 >= nextCharacterCheck)
                 {
-                    logfounddata = FindEq.GetLogFileLocation(new FindEq.FindEQData { EqBaseLocation = settings.DefaultEqDirectory, EQlogLocation = settings.EqLogDirectory });
+                    logFolderFound = FindLoggedInCharacter();
+                    nextCharacterCheck = Environment.TickCount64 + CharacterCheckMilliseconds;
                 }
-                catch { }
-                if (logfounddata == null || !logfounddata.Found)
+                if (!logFolderFound)
                 {
                     return;
                 }
 
-                settings.EqLogDirectory = logfounddata.Location;
-                UpdatePlayer();
                 var filepath = activePlayer.LogFileName;
                 if (string.IsNullOrWhiteSpace(filepath))
                 {
@@ -213,7 +216,7 @@ namespace EQTool.Services
                     {
                         foreach (var line in chunk)
                         {
-                            MainRun(line);
+                            MainRun(line, isTest: false);
                         }
                     });
                 }
@@ -224,13 +227,27 @@ namespace EQTool.Services
             }
         }
 
-        private void UpdatePlayer()
+        // Returns false when there is no log folder to read from.
+        private bool FindLoggedInCharacter()
         {
+            FindEq.LogFileInfo logfounddata = null;
+            try
+            {
+                logfounddata = FindEq.GetLogFileLocation(new FindEq.FindEQData { EqBaseLocation = settings.DefaultEqDirectory, EQlogLocation = settings.EqLogDirectory });
+            }
+            catch { }
+            if (logfounddata == null || !logfounddata.Found)
+            {
+                return false;
+            }
+
+            settings.EqLogDirectory = logfounddata.Location;
             var playerchanged = activePlayer.Update(appDispatcher);
             if (playerchanged)
             {
                 toolSettingsLoad.Save(settings);
             }
+            return true;
         }
 
         public void Dispose()

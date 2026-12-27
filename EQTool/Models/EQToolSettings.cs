@@ -150,6 +150,7 @@ namespace EQTool.Models
         public List<PlayerInfo> Players { get; set; } = new List<PlayerInfo>();
         public List<Trigger> Triggers { get; set; } = new List<Trigger>();
         public List<TriggerFolder> TriggerFolders { get; set; } = new List<TriggerFolder>();
+
         public bool YouOnlySpells { get; set; }
         public bool ShowRandomRolls { get; set; }
         public bool SnapWindows { get; set; }
@@ -168,6 +169,13 @@ namespace EQTool.Models
         {
             get => _ShowScoutRollTime ?? true;
             set { if (value == null) { _ShowScoutRollTime = true; } else { _ShowScoutRollTime = value; } }
+        }
+
+        private bool? _ShowFactionPulls { get; set; } = true;
+        public bool? ShowFactionPulls
+        {
+            get => _ShowFactionPulls ?? true;
+            set { if (value == null) { _ShowFactionPulls = true; } else { _ShowFactionPulls = value; } }
         }
         public string DiscordUsername { get; set; }
         public string DiscordId { get; set; }

@@ -116,7 +116,7 @@ namespace EQTool.ViewModels.SettingsComponents
         }
 
         // Re-seeds the built-in library exactly as a brand-new user would get it: all built-ins
-        // present, but only those in the top-level Encounters folder enabled. Discards every
+        // present, each with its default enabled state. Discards every
         // user-created trigger/folder and all customizations to built-ins.
         public void ResetTriggersToDefault()
         {

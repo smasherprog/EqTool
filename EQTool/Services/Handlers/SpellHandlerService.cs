@@ -2,6 +2,7 @@ using EQTool.Models;
 using EQTool.ViewModels;
 using EQTool.ViewModels.SpellWindow;
 using EQToolShared;
+using EQToolShared.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -54,13 +55,6 @@ namespace EQTool.Services.Handlers
             "Blinding Luminance",
             "Flash of Light"
         };
-        public static readonly List<string> BardSpellsThatNeedResists = new List<string>()
-        {
-            "Chords of Dissonance",
-            "Denon's Disruptive Discord",
-            "Selo's Chords of Cessation",
-            "Selo's Assonant Strane"
-        };
 
         // all the charm spells
         public static List<string> AllCharmSpells = new List<string>()
@@ -89,16 +83,34 @@ namespace EQTool.Services.Handlers
         private readonly ActivePlayer activePlayer;
         private readonly PlayerTrackerService playerTrackerService;
         private readonly LogEvents logEvents;
+        private readonly EQSpells spells;
 
-        public SpellHandlerService(PlayerTrackerService playerTrackerService, SpellWindowViewModel spellWindowViewModel, ActivePlayer activePlayer, LogEvents logEvents)
+        public SpellHandlerService(PlayerTrackerService playerTrackerService, SpellWindowViewModel spellWindowViewModel, ActivePlayer activePlayer, LogEvents logEvents, EQSpells spells)
         {
             this.playerTrackerService = playerTrackerService;
             this.spellWindowViewModel = spellWindowViewModel;
             this.activePlayer = activePlayer;
             this.logEvents = logEvents;
+            this.spells = spells;
         }
 
-        public void Handle(Spell spell, string targetName, int delayOffset, DateTime timestamp)
+        // A discipline's reuse at its user's level: yours at your class and level, anyone else's at
+        // their tracked class and level, taken as 60 when it isn't known (disciplines are mostly
+        // seen in raids). See P99Disciplines.Reuse.
+        private TimeSpan DisciplineReuse(Spell spell, string targetName, PlayerClasses? targetClass)
+        {
+            var isYou = targetName == EQSpells.SpaceYou;
+            var playerClass = isYou ? activePlayer.Player?.PlayerClass : targetClass;
+            var playerLevel = isYou ? activePlayer.Player?.Level : playerTrackerService.GetPlayer(targetName)?.Level;
+            var levelObtained = P99Disciplines.LevelObtained(P99Disciplines.Levels(spells, spell.name), playerClass);
+            if (!levelObtained.HasValue)
+            {
+                return TimeSpan.FromMilliseconds(spell.recastTime);
+            }
+            return P99Disciplines.Reuse(spell, levelObtained.Value, playerLevel ?? P99Disciplines.MaxLevel);
+        }
+
+        public void Handle(Spell spell, string targetName, int delayOffset, DateTime timestamp, bool isTest)
         {
             var targetclass = playerTrackerService.GetPlayer(targetName)?.PlayerClass;
             var grpname = targetName;
@@ -109,6 +121,7 @@ namespace EQTool.Services.Handlers
                 isnpc = true;
             }
             var spellname = spell.name;
+            var isDiscipline = P99Disciplines.IsDiscipline(spellname);
             if (SpellsThatNeedTimers.Any(a => string.Equals(spell.name, a, StringComparison.OrdinalIgnoreCase)))
             {
                 spellWindowViewModel.TryAdd(new SpellViewModel
@@ -136,64 +149,9 @@ namespace EQTool.Services.Handlers
                     });
                 }
             }
-            else if (spell.name.EndsWith("Discipline"))
+            else if (isDiscipline)
             {
-                var basetime = (int)((spell.recastTime + delayOffset) / 1000.0);
-                var playerlevel = activePlayer.Player.Level;
-                if (spell.name == "Evasive Discipline")
-                {
-                    float baseseconds = 15 * 60;
-                    float levelrange = 60 - 52;
-                    float secondsrange = (15 - 7) * 60;
-                    var secondsperlevelrange = secondsrange / levelrange;
-                    float playerleveltick = playerlevel - 52;
-                    basetime = (int)(baseseconds - (playerleveltick * secondsperlevelrange));
-                }
-                else if (spell.name == "Defensive Discipline")
-                {
-                    float baseseconds = 15 * 60;
-                    float levelrange = 60 - 55;
-                    float secondsrange = (15 - 10) * 60;
-                    var secondsperlevelrange = secondsrange / levelrange;
-                    float playerleveltick = playerlevel - 55;
-                    basetime = (int)(baseseconds - (playerleveltick * secondsperlevelrange));
-                }
-                else if (spell.name == "Precision Discipline")
-                {
-                    float baseseconds = 30 * 60;
-                    float levelrange = 60 - 57;
-                    float secondsrange = (30 - 27) * 60;
-                    var secondsperlevelrange = secondsrange / levelrange;
-                    float playerleveltick = playerlevel - 57;
-                    basetime = (int)(baseseconds - (playerleveltick * secondsperlevelrange));
-                }
-                else if (spell.name == "Stonestance Discipline")
-                {
-                    float baseseconds = 12 * 60;
-                    float levelrange = 60 - 51;
-                    float secondsrange = (12 - 4) * 60;
-                    var secondsperlevelrange = secondsrange / levelrange;
-                    float playerleveltick = playerlevel - 51;
-                    basetime = (int)(baseseconds - (playerleveltick * secondsperlevelrange));
-                }
-                else if (spell.name == "Voiddance Discipline")
-                {
-                    float baseseconds = 60 * 60;
-                    float levelrange = 60 - 54;
-                    float secondsrange = (60 - 54) * 60;
-                    var secondsperlevelrange = secondsrange / levelrange;
-                    float playerleveltick = playerlevel - 54;
-                    basetime = (int)(baseseconds - (playerleveltick * secondsperlevelrange));
-                }
-                else if (spell.name == "Innerflame Discipline")
-                {
-                    float baseseconds = 30 * 60;
-                    float levelrange = 60 - 56;
-                    float secondsrange = (30 - 26) * 60;
-                    var secondsperlevelrange = secondsrange / levelrange;
-                    float playerleveltick = playerlevel - 56;
-                    basetime = (int)(baseseconds - (playerleveltick * secondsperlevelrange));
-                }
+                var cooldown = DisciplineReuse(spell, targetName, targetclass) + TimeSpan.FromMilliseconds(delayOffset);
                 var spellCooldown = new SpellViewModel
                 {
                     PercentLeft = 100,
@@ -202,8 +160,8 @@ namespace EQTool.Services.Handlers
                     Name = spellname + " Cooldown",
                     Rect = spell.Rect,
                     Icon = spell.SpellIcon,
-                    TotalDuration = TimeSpan.FromSeconds(basetime),
-                    TotalRemainingDuration = TimeSpan.FromSeconds(basetime),
+                    TotalDuration = cooldown,
+                    TotalRemainingDuration = cooldown,
                     UpdatedDateTime = DateTime.Now,
                     IsTargetPlayer = true,
                     BenefitDetriment = EQToolShared.Enums.SpellBenefitDetriment.Cooldown,
@@ -233,50 +191,39 @@ namespace EQTool.Services.Handlers
             }
             else
             {
-                var spellduration = TimeSpan.FromSeconds(SpellDurations.GetDuration_inSeconds(spell, activePlayer.Player?.PlayerClass, activePlayer.Player?.Level));
-                if (spell.name == "Voiddance Discipline")
-                {
-                    spellduration = TimeSpan.FromSeconds(8);
-                }
-                else if (spell.name == "Weapon Shield Discipline")
-                {
-                    spellduration = TimeSpan.FromSeconds(20);
-                }
-                else if (spell.name == "Deftdance Discipline")
-                {
-                    spellduration = TimeSpan.FromSeconds(15);
-                }
-                else if (spell.name == "Furious Discipline")
-                {
-                    spellduration = TimeSpan.FromSeconds(9);
-                }
-                else if (spell.name == "Defensive Discipline")
-                {
-                    spellduration = TimeSpan.FromMinutes(3);
-                }
-                else if (spell.name == "Evasive Discipline")
-                {
-                    spellduration = TimeSpan.FromMinutes(3);
-                }
-                else if (spell.name == "Nimble Discipline")
-                {
-                    spellduration = TimeSpan.FromSeconds(12);
-                }
-                else if (spell.name == "Puretone Discipline")
-                {
-                    spellduration = TimeSpan.FromMinutes(4);
-                }
-
+                var spellduration = P99Disciplines.Duration(spellname)
+                    ?? TimeSpan.FromSeconds(SpellDurations.GetDuration_inSeconds(spell, activePlayer.Player?.PlayerClass, activePlayer.Player?.Level));
                 spellduration = spellduration.Add(TimeSpan.FromMilliseconds(delayOffset));
-                if (spell.name.Contains("Discipline") && targetName == EQSpells.SpaceYou)
+                if (spellduration.TotalSeconds > 0 && isDiscipline)
                 {
-                    logEvents.Handle(new TimerBarEvent
+                    // an active discipline always goes in the Custom Timer group, whoever used it; its cooldown
+                    // stays with the person who used it (above). Another's carries their name to keep it apart from yours.
+                    var isYou = targetName == EQSpells.SpaceYou;
+                    if (isYou)
                     {
-                        Name = spell.name,
-                        TotalSeconds = (int)spellduration.TotalSeconds
+                        // only your own also counts down in the overlay, until it's done
+                        logEvents.Handle(new TimerBarEvent
+                        {
+                            Name = spellname,
+                            TotalSeconds = (int)spellduration.TotalSeconds,
+                            BarColor = Brushes.Orange
+                        });
+                    }
+                    spellWindowViewModel.TryAdd(new DisciplineTimerViewModel
+                    {
+                        IsYou = isYou,
+                        GroupName = CustomTimer.CustomerTime,
+                        Name = isYou ? spellname : $"{spellname} ({targetName.Trim()})",
+                        Rect = spell.Rect,
+                        Icon = spell.SpellIcon,
+                        TotalDuration = spellduration,
+                        TotalRemainingDuration = spellduration,
+                        UpdatedDateTime = DateTime.Now,
+                        ProgressBarColor = Brushes.Orange
                     });
+                    landedDuration = spellduration;
                 }
-                if (spellduration.TotalSeconds > 0)
+                else if (spellduration.TotalSeconds > 0)
                 {
                     // the only time we don't want to overWrite is 
                     //  - target is NPC, and
@@ -302,7 +249,7 @@ namespace EQTool.Services.Handlers
                         IsTargetPlayer = !isnpc,
                         UpdatedDateTime = DateTime.Now,
                         PercentLeft = 100,
-                        BenefitDetriment = spell.name.Contains("Discipline") ? EQToolShared.Enums.SpellBenefitDetriment.Discpline : spell.benefit_detriment,
+                        BenefitDetriment = spell.benefit_detriment,
                         SpellType = spell.SpellType,
                         GroupName = grpname,
                         TargetClass = targetclass,
@@ -330,7 +277,8 @@ namespace EQTool.Services.Handlers
             {
                 Spell = spell,
                 Duration = landedDuration,
-                TimeStamp = timestamp
+                TimeStamp = timestamp,
+                IsTest = isTest
             });
         }
     }

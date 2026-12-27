@@ -18,14 +18,14 @@ namespace EQTool.Services.Parsing
             this.debugOutput = debugOutput;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var m = MatchWornOffSelfSpell(line);
             if (m.Any())
             {
                 var spellsfound = string.Join(",", m);
                 debugOutput.WriteLine($"{spellsfound} Message: {line}", OutputType.Spells);
-                logEvents.Handle(new SpellWornOffSelfEvent { SpellNames = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter });
+                logEvents.Handle(new SpellWornOffSelfEvent { SpellNames = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             return false;

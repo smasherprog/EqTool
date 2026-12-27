@@ -22,7 +22,7 @@ namespace EQtoolsTests
             //You gain experience!!
             var now = DateTime.Now;
             var message = "You gain experience!!";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual(now, match.TimeStamp);
@@ -35,7 +35,7 @@ namespace EQtoolsTests
             //You gain party experience!!
             var now = DateTime.Now;
             var message = "You gain party experience!!";
-            var match = parser.Match(message, now, 0);
+            var match = parser.Match(message, now, 0, false);
 
             Assert.IsNotNull(match);
             Assert.AreEqual(now, match.TimeStamp);

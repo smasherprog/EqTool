@@ -154,9 +154,9 @@ namespace EQToolApis.Services
                 profile.General.Add(Bag($"General{i}", Enum.Parse<InventoryLocation>($"General{i}")));
             }
 
-            // Classic-era servers (P99 through Velious, Quarm through PoP) only
-            // expose 8 bank bag slots; higher slots never exist in-game, so they
-            // would only render as permanently empty cells.
+            // P99 (classic through Velious) only exposes 8 bank bag slots; higher
+            // slots never exist in-game, so they would only render as permanently
+            // empty cells.
             for (var i = 1; i <= 8; i++)
             {
                 profile.Bank.Add(Bag($"Bank{i}", Enum.Parse<InventoryLocation>($"Bank{i}")));

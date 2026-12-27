@@ -33,19 +33,19 @@ namespace EQTool.Services.Parsing
             };
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             var m = ParsePlayerInfo(line);
             if (m != null && StartingWhoOfZone)
             {
-                logEvents.Handle(new WhoPlayerEvent { PlayerInfo = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter });
+                logEvents.Handle(new WhoPlayerEvent { PlayerInfo = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
 
             if (IsZoneWhoLine(line))
             {
                 StartingWhoOfZone = true;
-                logEvents.Handle(new WhoEvent { TimeStamp = timestamp, Line = line, LineCounter = lineCounter });
+                logEvents.Handle(new WhoEvent { TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             else

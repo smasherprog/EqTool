@@ -37,6 +37,8 @@ namespace EQTool.Services.Map
         public static double PlayerEllipsesSize(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 500, 35000, 10, 170); }
         public static double PlayerEllipsesThickness(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 500, 35000, 3, 24); }
         public static double MapLinethickness(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 800, 35000, 2, 16); }
+        // The stone is as wide as the player dot (playerlocsize / 4 in AddPlayerToCanvas), and 20:24 tall.
+        public static double TombstoneHeight(AABB aabb) { return MathHelper.ChangeRange(Math.Max(aabb.MaxWidth, aabb.MaxHeight), 500, 35000, 40, 1750) / 4 * 24 / 20; }
         private static double GetAngleBetweenPoints(Point3D pt1, Point3D pt2)
         {
             var dx = pt2.X - pt1.X;
@@ -53,11 +55,13 @@ namespace EQTool.Services.Map
             {
                 return;
             }
-            var newdir = new Point3D(locationData.Newlocation.X, locationData.Newlocation.Y, 0) - new Point3D(locationData.Oldlocation.X, locationData.Oldlocation.Y, 0);
-            newdir.Normalize();
-            var angle = GetAngleBetweenPoints(new Point3D(locationData.Newlocation.X, locationData.Newlocation.Y, 0), new Point3D(locationData.Oldlocation.X, locationData.Oldlocation.Y, 0)) * -1;
-
-            locationData.PlayerLocationCircle.ArrowLine.RotateTransform = new RotateTransform(angle);
+            // The arrow points the way the player last moved, so keep it when they haven't moved:
+            // panning, zooming and repeated locations all come through here with the same location.
+            if (locationData.Newlocation.X != locationData.Oldlocation.X || locationData.Newlocation.Y != locationData.Oldlocation.Y)
+            {
+                var angle = GetAngleBetweenPoints(locationData.Newlocation, locationData.Oldlocation) * -1;
+                locationData.PlayerLocationCircle.ArrowLine.RotateTransform = new RotateTransform(angle);
+            }
             Canvas.SetLeft(locationData.PlayerLocationCircle.ArrowLine, -(locationData.Newlocation.Y + locationData.MapOffset.X) * locationData.CurrentScaling);
             Canvas.SetTop(locationData.PlayerLocationCircle.ArrowLine, -(locationData.Newlocation.X + locationData.MapOffset.Y) * locationData.CurrentScaling);
 

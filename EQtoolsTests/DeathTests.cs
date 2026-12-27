@@ -29,7 +29,7 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "some bogus line";
-            var match = slainParser.Match(message, now, 0);
+            var match = slainParser.Match(message, now, 0, false);
 
             Assert.IsNull(match);
         }
@@ -40,7 +40,7 @@ namespace EQtoolsTests
             //[Mon Sep 16 14:32:02 2024] a Tesch Mas Gnoll has been slain by Genartik!
             var now = DateTime.Now;
             var message = "a Tesch Mas Gnoll has been slain by Genartik!";
-            var deathEvent = slainParser.Match(message, now, 0);
+            var deathEvent = slainParser.Match(message, now, 0, false);
 
             Assert.IsNotNull(deathEvent);
             Assert.AreEqual(now, deathEvent.TimeStamp);
@@ -55,7 +55,7 @@ namespace EQtoolsTests
             //[Fri Nov 08 19:39:57 2019] You have been slain by a brigand!
             var now = DateTime.Now;
             var message = "You have been slain by a brigand!";
-            var deathEvent = slainParser.Match(message, now, 0);
+            var deathEvent = slainParser.Match(message, now, 0, false);
 
             Assert.IsNotNull(deathEvent);
             Assert.AreEqual(now, deathEvent.TimeStamp);
@@ -70,7 +70,7 @@ namespace EQtoolsTests
             //[Fri Nov 08 19:39:57 2019] You have been slain by a brigand!
             var now = DateTime.Now;
             var message = "Eye of Venpunch has been slain by Venpunch!";
-            var deathEvent = slainParser.Match(message, now, 0);
+            var deathEvent = slainParser.Match(message, now, 0, false);
 
             Assert.IsNull(deathEvent);
         }
@@ -81,7 +81,7 @@ namespace EQtoolsTests
             //[Mon Sep 16 14:21:24 2024] You have slain a Tesch Mas Gnoll!
             var now = DateTime.Now;
             var message = "You have slain a Tesch Mas Gnoll!";
-            var deathEvent = slainParser.Match(message, now, 0);
+            var deathEvent = slainParser.Match(message, now, 0, false);
 
             Assert.IsNotNull(deathEvent);
             Assert.AreEqual(now, deathEvent.TimeStamp);
@@ -96,7 +96,7 @@ namespace EQtoolsTests
             //[Sat Jan 16 20:12:37 2021] a bile golem died.
             var now = DateTime.Now;
             var message = "a bile golem died.";
-            var deathEvent = slainParser.Match(message, now, 0);
+            var deathEvent = slainParser.Match(message, now, 0, false);
 
             Assert.IsNotNull(deathEvent);
             Assert.AreEqual(now, deathEvent.TimeStamp);
@@ -110,10 +110,10 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You have been slain by a brigand!";
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now.AddSeconds(80.0), 0);
-            _ = slainParser.Handle(message, now.AddSeconds(12.0), 0);
-            _ = slainParser.Handle(message, now.AddSeconds(150.0), 0);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(80.0), 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(12.0), 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(150.0), 0, false);
 
             // oldest should have scrolled off
             var count = deathLoopHandler.DeathCount();
@@ -126,9 +126,9 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You have been slain by a brigand!";
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now.AddSeconds(10.0), 0);
-            _ = slainParser.Handle(message, now.AddSeconds(20.0), 0);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(10.0), 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(20.0), 0, false);
 
             var count = deathLoopHandler.DeathCount();
             Assert.AreEqual(3, count);
@@ -140,11 +140,11 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You have been slain by a brigand!";
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now.AddSeconds(10.0), 0);
-            _ = slainParser.Handle(message, now.AddSeconds(20.0), 0);
-            _ = slainParser.Handle(message, now.AddSeconds(30.0), 0);
-            _ = slainParser.Handle(message, now.AddSeconds(40.0), 0);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(10.0), 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(20.0), 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(30.0), 0, false);
+            _ = slainParser.Handle(message, now.AddSeconds(40.0), 0, false);
 
             var count = deathLoopHandler.DeathCount();
             Assert.AreEqual(5, count);
@@ -157,11 +157,11 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You have been slain by a brigand!";
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now, 0);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now, 0, false);
 
-            _ = damageParser.Handle("You slice a moose for 100 points of damage", now, 0);
+            _ = damageParser.Handle("You slice a moose for 100 points of damage", now, 0, false);
 
             var count = deathLoopHandler.DeathCount();
             Assert.AreEqual(0, count);
@@ -173,11 +173,11 @@ namespace EQtoolsTests
         {
             var now = DateTime.Now;
             var message = "You have been slain by a brigand!";
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now, 0);
-            _ = slainParser.Handle(message, now, 0);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now, 0, false);
+            _ = slainParser.Handle(message, now, 0, false);
 
-            _ = playerCommsParser.Handle("You told Mom, 'Look no hands!'", now, 0);
+            _ = playerCommsParser.Handle("You told Mom, 'Look no hands!'", now, 0, false);
 
             var count = deathLoopHandler.DeathCount();
             Assert.AreEqual(0, count);

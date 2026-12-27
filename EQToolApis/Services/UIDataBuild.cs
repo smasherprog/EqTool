@@ -10,7 +10,6 @@ namespace EQToolApis.Services
     {
         private readonly EQToolContext dbcontext;
 
-        public static List<AuctionItem>[] ItemCache = new List<AuctionItem>[(int)(Servers.Blue + 1)];
         public static List<AuctionItem>[] ItemCacheV2 = new List<AuctionItem>[(int)(Servers.Blue + 1)];
 
         public UIDataBuild(EQToolContext dbcontext)

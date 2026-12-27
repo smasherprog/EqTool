@@ -48,7 +48,9 @@ namespace EQTool.Models
 
         // Icons the user can pick from for the timer's display icon, sorted by name. Many spells
         // share the same gem, so the list is de-duplicated by spell_icon (one entry per distinct
-        // icon). Feign Death is preferred as its group's representative so it stays the default.
+        // icon). The trigger's own icon always represents its group, even when it is an NPC spell
+        // (built-in triggers use the AOE's name, e.g. "Stun Breath"), so the dropdown can show it.
+        // Otherwise Feign Death is preferred so it stays the default.
         private List<Spell> _iconOptions;
         public List<Spell> IconOptions
         {
@@ -56,16 +58,42 @@ namespace EQTool.Models
             {
                 if (_iconOptions == null)
                 {
-                    _iconOptions = eqSpells?.AllSpells.Values.Where(a => a.HasSpellIcon && a.Classes.Any() && !string.IsNullOrWhiteSpace(a.name))
+                    var current = CurrentIcon;
+                    _iconOptions = eqSpells?.AllSpells.Values.Where(a => a == current || (a.HasSpellIcon && a.Classes.Any() && !string.IsNullOrWhiteSpace(a.name)))
                      .GroupBy(a => a.spell_icon)
-                     // prefer Feign Death as its group's representative so it stays the default
-                     .Select(g => g.FirstOrDefault(s => string.Equals(s.name, "Feign Death", StringComparison.OrdinalIgnoreCase)) ?? g.First())
+                     .Select(g => g.FirstOrDefault(s => s == current) ?? g.FirstOrDefault(IsDefaultIcon) ?? g.First())
                      .OrderBy(a => a.name)
                      .ToList();
                 }
                 return _iconOptions;
 
             }
+        }
+
+        // The Display Icon dropdown's selection. A trigger with no icon, or an unknown one, shows
+        // Feign Death, which is also what its timer uses (see TriggerTimerManager). Only picking an
+        // icon changes the trigger.
+        public Spell SelectedIcon
+        {
+            get => CurrentIcon ?? IconOptions?.FirstOrDefault(IsDefaultIcon);
+            set
+            {
+                if (value != null)
+                {
+                    Model.Timer.IconName = value.name;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private Spell CurrentIcon =>
+            !string.IsNullOrWhiteSpace(Model.Timer.IconName) && eqSpells != null && eqSpells.AllSpells.TryGetValue(Model.Timer.IconName, out var spell)
+                ? spell
+                : null;
+
+        private static bool IsDefaultIcon(Spell spell)
+        {
+            return string.Equals(spell.name, "Feign Death", StringComparison.OrdinalIgnoreCase);
         }
 
         // Make sure every component object exists (and migrate legacy triggers so the
@@ -100,15 +128,6 @@ namespace EQTool.Models
             if (!Enum.IsDefined(typeof(TimerRestartBehavior), Model.Timer.RestartBehavior))
             {
                 Model.Timer.RestartBehavior = TimerRestartBehavior.StartNewTimer;
-            }
-            // The Display Icon dropdown never offers a "no icon" choice, so its selection must always
-            // resolve to one of the icon options. Built-in triggers store the AOE spell name (e.g.
-            // "Stun Breath"), which usually isn't a real player-spell icon, and empty/legacy values
-            // match nothing either. Coerce any icon name that isn't in IconOptions to Feign Death so
-            // the dropdown shows a valid selection instead of a blank.
-            if (IconOptions == null || !IconOptions.Any(o => string.Equals(o.name, Model.Timer.IconName, StringComparison.OrdinalIgnoreCase)))
-            {
-                Model.Timer.IconName = "Feign Death";
             }
             if (Model.TimerEnding == null)
             {

@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Claims;
@@ -247,6 +247,8 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<EQToolContext>();
+    // adding an index to a big table can take longer than the default 30 seconds
+    db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
     db.Database.Migrate();
 
     var zones = Zones.ZoneInfoMap;
@@ -307,7 +309,6 @@ app.MapControllers();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapRazorPages();
-app.MapHub<MapHub>("/EqToolMap");
 app.MapHub<PPHub>("/PP");
 var isrelease = false;
 

@@ -18,8 +18,7 @@ namespace EQToolApis.Controllers
         private readonly EQToolContext dbcontext;
         private readonly NpcTrackingService notableNpcService;
         private readonly IHubContext<PPHub> ppHubContext;
-        private static DateTime LastKaelFactionSend = DateTime.UtcNow.AddMonths(-2);
-        private static DateTime LastKaelFactionEngagedSend = DateTime.UtcNow.AddMonths(-2);
+        private static readonly Dictionary<(Servers Server, string Timer), DateTime> LastKaelSend = [];
         private static readonly QuakeCache[] QuakeCache = new QuakeCache[(int)Servers.MaxServers]
         {
             new() { Server = Servers.Green, DateTime = DateTimeOffset.MinValue },
@@ -45,28 +44,36 @@ namespace EQToolApis.Controllers
             }
             if (Zones.KaelFactionMobs.Contains(model.NPCData.Name))
             {
-                if (model.IsDeath && (DateTime.UtcNow - LastKaelFactionSend).TotalSeconds > 10)
+                if (model.IsDeath)
                 {
-                    LastKaelFactionSend = DateTime.UtcNow;
-                    await ppHubContext.Clients.Group(model.Server.ToString()).SendAsync("AddCustomTrigger", new SignalrCustomTimer
-                    {
-                        Server = model.Server,
-                        DurationInSeconds = 28 * 60,
-                        Name = "Next Kael Faction Pull"
-                    });
+                    await SendKaelTimerAsync(model.Server, "Next Kael Faction Pull", durationInSeconds: 28 * 60, cooldownInSeconds: 10);
                 }
-                if (model.IsEngaged && (DateTime.UtcNow - LastKaelFactionEngagedSend).TotalSeconds > 30)
+                if (model.IsEngaged)
                 {
-                    LastKaelFactionEngagedSend = DateTime.UtcNow;
-                    await ppHubContext.Clients.Group(model.Server.ToString()).SendAsync("AddCustomTrigger", new SignalrCustomTimer
-                    {
-                        Server = model.Server,
-                        DurationInSeconds = 90,
-                        Name = "Kael Faction Pull In Progress"
-                    });
+                    await SendKaelTimerAsync(model.Server, "Kael Faction Pull In Progress", durationInSeconds: 90, cooldownInSeconds: 30);
                 }
             }
             notableNpcService.Add(model, ip);
+        }
+
+        // Everyone at the pull reports it, so each server is only sent a timer once per cooldown.
+        private async Task SendKaelTimerAsync(Servers server, string name, int durationInSeconds, int cooldownInSeconds)
+        {
+            lock (LastKaelSend)
+            {
+                if (LastKaelSend.TryGetValue((server, name), out var last) && (DateTime.UtcNow - last).TotalSeconds <= cooldownInSeconds)
+                {
+                    return;
+                }
+                LastKaelSend[(server, name)] = DateTime.UtcNow;
+            }
+
+            await ppHubContext.Clients.Group(server.ToString()).SendAsync("AddCustomTrigger", new SignalrCustomTimer
+            {
+                Server = server,
+                DurationInSeconds = durationInSeconds,
+                Name = name
+            });
         }
 
         [Route("quakev2/{server}"), HttpGet]

@@ -163,7 +163,7 @@ mw.config.set({""wgPageName"":""Qeynos"",""wgTitle"":""Qeynos""});
         }
 
         [TestMethod]
-        public void Disambiguation_SameRulesAsWikitextVersion()
+        public void Disambiguation_PicksThePageForTheZone()
         {
             var titles = new[] { "Orc Legionnaire (Crushbone)", "Orc Legionnaire (Deathfist)" };
             Assert.AreEqual("Orc Legionnaire (Crushbone)", WikiDisambiguation.Choose(titles, "Crushbone"));

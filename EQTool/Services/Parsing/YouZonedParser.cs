@@ -21,9 +21,9 @@ namespace EQTool.Services.Parsing
 
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var m = ZoneChanged(line, timestamp, lineCounter);
+            var m = ZoneChanged(line, timestamp, lineCounter, isTest);
             if (m != null)
             {
                 logEvents.Handle(m);
@@ -32,7 +32,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public YouZonedEvent ZoneChanged(string message, DateTime timestamp, int lineCounter)
+        public YouZonedEvent ZoneChanged(string message, DateTime timestamp, int lineCounter, bool isTest)
         {
             var longName = _ZoneChanged(message);
             if (!string.IsNullOrWhiteSpace(longName))
@@ -41,7 +41,7 @@ namespace EQTool.Services.Parsing
                 if (!string.IsNullOrWhiteSpace(shortName))
                 {
                     Debug.WriteLine($"Zone Detected {longName}");
-                    return new YouZonedEvent { LongName = longName, ShortName = shortName, TimeStamp = timestamp, Line = message, LineCounter = lineCounter };
+                    return new YouZonedEvent { LongName = longName, ShortName = shortName, TimeStamp = timestamp, Line = message, LineCounter = lineCounter, IsTest = isTest };
                 }
             }
 

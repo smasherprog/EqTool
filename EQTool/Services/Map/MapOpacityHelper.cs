@@ -33,49 +33,31 @@ namespace EQTool.Services.Map
             l.Foreground.Opacity = v;
         }
 
-        public static void AdjustOpacity(double shortestdistance, Shape shape, ZoneInfo zoneinfo)
+        public static double GetOpacity(double shortestdistance, ZoneInfo zoneinfo)
         {
             var twiceheight = zoneinfo.ZoneLevelHeight * 2;
             if (shortestdistance < zoneinfo.ZoneLevelHeight)
             {
-                SetOpacity(shape, 1);
+                return 1;
             }
-            else if (shortestdistance >= zoneinfo.ZoneLevelHeight && shortestdistance <= twiceheight + zoneinfo.ZoneLevelHeight)
+            if (shortestdistance > twiceheight + zoneinfo.ZoneLevelHeight)
             {
-                var dist = ((shortestdistance - zoneinfo.ZoneLevelHeight) * -1) + twiceheight; //changed range to [0,80] with 0 being the FURTHest distance
-                dist = (dist / twiceheight) + .1; // scale to [.1,1.1] 
-                _ = Clamp(dist, .1, 1);
-                SetOpacity(shape, dist);
+                return .1;
             }
-            else
-            {
-                SetOpacity(shape, .1);
-            }
+            var dist = ((shortestdistance - zoneinfo.ZoneLevelHeight) * -1) + twiceheight; //changed range to [0,80] with 0 being the FURTHest distance
+            return Clamp((dist / twiceheight) + .1, .1, 1); // scale to [.1,1.1]
+        }
+
+        public static void AdjustOpacity(double shortestdistance, Shape shape, ZoneInfo zoneinfo)
+        {
+            SetOpacity(shape, GetOpacity(shortestdistance, zoneinfo));
         }
 
         public static void AdjustOpacity(TextBlock t, ZoneInfo zoneinfo, Point3D lastloc)
         {
-            var twiceheight = zoneinfo.ZoneLevelHeight * 2;
-            if (!(t.Tag is MapLabel m))
+            if (t.Tag is MapLabel m)
             {
-                return;
-            }
-            var shortestdistance = Math.Abs(m.Point.Z - lastloc.Z);
-
-            if (shortestdistance < zoneinfo.ZoneLevelHeight)
-            {
-                SetOpacity(t, 1);
-            }
-            else if (shortestdistance >= zoneinfo.ZoneLevelHeight && shortestdistance <= twiceheight + zoneinfo.ZoneLevelHeight)
-            {
-                var dist = ((shortestdistance - zoneinfo.ZoneLevelHeight) * -1) + twiceheight; //changed range to [0,80] with 0 being the FURTHest distance
-                dist = (dist / twiceheight) + .1; // scale to [.1,1.1] 
-                _ = Clamp(dist, .1, 1);
-                SetOpacity(t, dist);
-            }
-            else
-            {
-                SetOpacity(t, .1);
+                SetOpacity(t, GetOpacity(Math.Abs(m.Point.Z - lastloc.Z), zoneinfo));
             }
         }
     }

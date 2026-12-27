@@ -21,9 +21,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var deathEvent = Match(line, timestamp, lineCounter);
+            var deathEvent = Match(line, timestamp, lineCounter, isTest);
             if (deathEvent != null)
             {
                 deathEvent.Line = line;
@@ -35,7 +35,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public SlainEvent Match(string line, DateTime timestamp, int lineCounter)
+        public SlainEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             //[Mon Sep 16 14:32:02 2024] a Tesch Mas Gnoll has been slain by Genartik!
             //[Fri Nov 08 19:39:57 2019] You have been slain by a brigand! 
@@ -50,6 +50,7 @@ namespace EQTool.Services.Parsing
                         Killer = match.Groups["killer"].Value,
                         TimeStamp = timestamp,
                         LineCounter = lineCounter,
+                        IsTest = isTest,
                         Line = line,
                         Victim = victim
                     };
@@ -68,6 +69,7 @@ namespace EQTool.Services.Parsing
                         Killer = "You",
                         TimeStamp = timestamp,
                         LineCounter = lineCounter,
+                        IsTest = isTest,
                         Line = line,
                         Victim = victim
                     };
@@ -84,6 +86,7 @@ namespace EQTool.Services.Parsing
                     Killer = string.Empty,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Line = line,
                     Victim = match.Groups["victim"].Value
                 };

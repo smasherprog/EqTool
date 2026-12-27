@@ -15,7 +15,7 @@ namespace EQTool.Services.Handlers
         private void LogEvents_QuakeEvent(object sender, QuakeEvent e)
         {
             var server = activePlayer?.Player?.Server;
-            if (server.HasValue)
+            if (server.HasValue && !e.IsTest)
             {
                 pigParseApi.SendQuake(server.Value);
             }

@@ -23,7 +23,7 @@ namespace EQTool.Services.Parsing
             this.debugOutput = debugOutput;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line.StartsWith(YouBeginCasting))
             {
@@ -37,19 +37,19 @@ namespace EQTool.Services.Parsing
                         if (activePlayer.Player.PlayerClass == EQToolShared.Enums.PlayerClasses.Enchanter &&
                             foundspell.Classes.ContainsKey(EQToolShared.Enums.PlayerClasses.Enchanter))
                         {
-                            logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = foundspell.Classes.FirstOrDefault().Value });
+                            logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = foundspell.Classes.FirstOrDefault().Value, IsTest = isTest });
                         }
                         else
                         {
                             if (foundspell.DescrNumber != DescrNumber.IllusionPlayer && foundspell.DescrNumber != DescrNumber.IllusionOther)
                             {
-                                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = foundspell.Classes.FirstOrDefault().Key });
+                                logEvents.Handle(new ClassDetectedEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerClass = foundspell.Classes.FirstOrDefault().Key, IsTest = isTest });
                             }
 
-                            logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = foundspell.Classes.FirstOrDefault().Value });
+                            logEvents.Handle(new PlayerLevelDetectionEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, PlayerLevel = foundspell.Classes.FirstOrDefault().Value, IsTest = isTest });
                         }
                     }
-                    logEvents.Handle(new YouBeginCastingEvent { Line = line, LineCounter = lineCounter, TimeStamp = timestamp, Spell = foundspell });
+                    logEvents.Handle(new YouBeginCastingEvent { Line = line, LineCounter = lineCounter, TimeStamp = timestamp, Spell = foundspell, IsTest = isTest });
                     return true;
                 }
             }

@@ -1,5 +1,4 @@
 using EQTool.Models;
-using EQTool.ViewModels;
 using EQToolShared.Enums;
 using System;
 using System.Collections.Generic;
@@ -14,14 +13,10 @@ namespace EQTool.Services
     {
         private List<SpellBase> _Spells = new List<SpellBase>();
         private readonly EQToolSettings settings;
-        private readonly LoggingService loggingService;
-        private readonly ActivePlayer activePlayer;
 
-        public ParseSpells_spells_us(EQToolSettings settings, LoggingService loggingService, ActivePlayer activePlayer)
+        public ParseSpells_spells_us(EQToolSettings settings)
         {
             this.settings = settings;
-            this.loggingService = loggingService;
-            this.activePlayer = activePlayer;
         }
 
         private readonly HashSet<string> IgnoreSpells = new HashSet<string>()
@@ -161,16 +156,12 @@ namespace EQTool.Services
         };
 
 
-        public List<SpellBase> GetSpells(Servers servers)
+        public List<SpellBase> GetSpells()
         {
             if (_Spells.Any())
             {
                 return _Spells;
             }
-            var isdebug = false;
-#if DEBUG && !TEST
-            isdebug = true;
-#endif 
             var stopwatch = new Stopwatch();
             stopwatch.Start();
             var spells = new Dictionary<string, SpellBase>();
@@ -178,27 +169,6 @@ namespace EQTool.Services
             var spellsfile = new FileInfo(Paths.Combine(settings.DefaultEqDirectory, spellfile));
             if (spellsfile.Exists)
             {
-                var spellCacheName = $"SpellCache{servers}_3";
-                if (!isdebug)
-                {
-                    spellCacheName = new string(spellCacheName.Where(a => char.IsLetterOrDigit(a)).ToArray()) + ".json";
-                    if (File.Exists(spellCacheName))
-                    {
-                        try
-                        {
-                            var spellFilePath = Paths.InExecutableDirectory(spellCacheName);
-                            _Spells = CacheSerializer.ReadFromFile<List<SpellBase>>(spellFilePath);
-                            stopwatch.Stop();
-                            Debug.Write($"Took {stopwatch.ElapsedMilliseconds}ms to build spells");
-                            return _Spells;
-                        }
-                        catch (Exception ex)
-                        {
-                            loggingService.Log(ex.ToString(), EventType.Error, activePlayer?.Player?.Server);
-                        }
-                    }
-                }
-                
                 var spellastext = File.ReadAllLines(Paths.Combine(settings.DefaultEqDirectory, spellfile));
                 var desctypes = new List<DescrNumber>() {
                  DescrNumber.ThePlanes,
@@ -244,12 +214,11 @@ namespace EQTool.Services
                         continue;
                     }
 
-                    if (spell.name == "Defensive Discipline")
+                    // The log shows these with "..", which the cast-on-you parser trims to one period
+                    // (Defensive's "You assume a defensive fighting style.." and Puretone's).
+                    if (P99Disciplines.IsDiscipline(spell.name) && spell.cast_on_you.EndsWith(".."))
                     {
-                        if (spell.cast_on_you.EndsWith(".."))
-                        {
-                            spell.cast_on_you = spell.cast_on_you.Replace("..", ".");
-                        }
+                        spell.cast_on_you = spell.cast_on_you.Substring(0, spell.cast_on_you.Length - 1);
                     }
 
                     if (spell.name.StartsWith("Primal Essence"))
@@ -418,26 +387,6 @@ namespace EQTool.Services
                 _Spells = spells.Values.ToList();
                 stopwatch.Stop();
                 Debug.Write($"Took {stopwatch.ElapsedMilliseconds}ms to build spells");
-                try
-                {
-                    var filetodelete = Directory.GetFiles(Paths.ExecutableDirectory(), "*SpellCache*", SearchOption.TopDirectoryOnly).FirstOrDefault();
-                    if (filetodelete != null)
-                    {
-                        File.Delete(filetodelete);
-                    }
-                }
-                catch (Exception)
-                {
-
-                }
-                try
-                {
-                    CacheSerializer.WriteToFile(Paths.InExecutableDirectory(spellCacheName), _Spells);
-                }
-                catch (Exception ex)
-                {
-                    loggingService.Log(ex.ToString(), EventType.Error, activePlayer?.Player?.Server);
-                }
             }
 
             return _Spells;

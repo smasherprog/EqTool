@@ -62,7 +62,6 @@ namespace EQTool
             _ = builder.RegisterType<ViewModels.ActivePlayer>().AsSelf().SingleInstance();
             _ = builder.RegisterType<ViewModels.SpellWindowViewModel>().AsSelf().SingleInstance();
             _ = builder.RegisterType<ViewModels.DPSWindowViewModel>().AsSelf().SingleInstance();
-            _ = builder.RegisterType<ViewModels.ZoneViewModel>().AsSelf().SingleInstance();
 
             _ = builder.RegisterType<FightHistory>().AsSelf().SingleInstance();
             _ = builder.RegisterType<SpellDurations>().AsSelf().SingleInstance();

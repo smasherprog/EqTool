@@ -1,19 +1,18 @@
-﻿using Microsoft.OpenApi.Any;
-using Microsoft.OpenApi.Models;
+﻿using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text.Json.Nodes;
 
 namespace EQToolApis.Services
 {
     public class EnumSchemaFilter : ISchemaFilter
     {
-        public void Apply(OpenApiSchema model, SchemaFilterContext context)
+        public void Apply(IOpenApiSchema model, SchemaFilterContext context)
         {
-            if (context.Type.IsEnum)
+            if (context.Type.IsEnum && model is OpenApiSchema schema)
             {
-                model.Enum.Clear();
-                Enum.GetNames(context.Type)
-                    .ToList()
-                    .ForEach(name => model.Enum.Add(new OpenApiString($"{Convert.ToInt64(Enum.Parse(context.Type, name))} = {name}")));
+                schema.Enum = Enum.GetNames(context.Type)
+                    .Select(name => (JsonNode)JsonValue.Create($"{Convert.ToInt64(Enum.Parse(context.Type, name))} = {name}"))
+                    .ToList();
             }
         }
     }

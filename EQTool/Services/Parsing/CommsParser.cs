@@ -42,9 +42,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var commsEvent = Match(line, timestamp, lineCounter);
+            var commsEvent = Match(line, timestamp, lineCounter, isTest);
             if (commsEvent != null)
             {
                 commsEvent.Line = line;
@@ -56,7 +56,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public CommsEvent Match(string line, DateTime timestamp, int lineCounter)
+        public CommsEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
 
 
@@ -71,6 +71,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.GROUP,
@@ -91,6 +92,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.GUILD,
@@ -120,6 +122,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = receiver,
                     Sender = sender,
                     TheChannel = CommsEvent.Channel.TELL,
@@ -138,6 +141,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = "You",
                     Sender = "System",
                     TheChannel = CommsEvent.Channel.TELL,
@@ -159,6 +163,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.SAY,
@@ -175,6 +180,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.RAID,
@@ -190,6 +196,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = match.Groups["receiver"].Value,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.CHANNEL,
@@ -210,6 +217,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = match.Groups["receiver"].Value,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.TELL,
@@ -229,6 +237,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.AUCTION,
@@ -248,6 +257,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.OOC,
@@ -266,6 +276,7 @@ namespace EQTool.Services.Parsing
                     Content = match.Groups["content"].Value,
                     Line = line,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                     Receiver = string.Empty,
                     Sender = match.Groups["sender"].Value,
                     TheChannel = CommsEvent.Channel.SHOUT,

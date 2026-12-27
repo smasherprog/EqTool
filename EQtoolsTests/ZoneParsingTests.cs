@@ -19,7 +19,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void HateZoneTest()
         {
-            var zone = youZonedParser.ZoneChanged("You have entered Plane of Hate.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("You have entered Plane of Hate.", DateTime.Now, 0, false);
             Assert.IsNotNull(zone);
 
             Assert.AreEqual("plane of hate", zone.LongName);
@@ -30,7 +30,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void KaelZoneTest()
         {
-            var zone = youZonedParser.ZoneChanged("There is 1 player in Kael Drakkal.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("There is 1 player in Kael Drakkal.", DateTime.Now, 0, false);
             Assert.IsNotNull(zone);
 
             Assert.AreEqual("kael drakkal", zone.LongName);
@@ -41,7 +41,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void HateWhoTest()
         {
-            var zone = youZonedParser.ZoneChanged("There are 15 players in The Plane of Hate.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("There are 15 players in The Plane of Hate.", DateTime.Now, 0, false);
             Assert.IsNotNull(zone);
             Assert.AreEqual("the plane of hate", zone.LongName);
             var pretyname = Zones.TranslateToMapName(zone.LongName);
@@ -51,7 +51,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void POMZoneTest()
         {
-            var zone = youZonedParser.ZoneChanged("You have entered Plane of Mischief.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("You have entered Plane of Mischief.", DateTime.Now, 0, false);
             Assert.IsNotNull(zone);
             Assert.AreEqual("plane of mischief", zone.LongName);
             var pretyname = Zones.TranslateToMapName(zone.LongName);
@@ -61,7 +61,7 @@ namespace EQtoolsTests
         [TestMethod]
         public void POMWhoZoneTest()
         {
-            var zone = youZonedParser.ZoneChanged("There are 4 players in Plane of Mischief.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("There are 4 players in Plane of Mischief.", DateTime.Now, 0, false);
             Assert.IsNotNull(zone);
             Assert.AreEqual("plane of mischief", zone.LongName);
             var pretyname = Zones.TranslateToMapName(zone.LongName);
@@ -71,14 +71,14 @@ namespace EQtoolsTests
         [TestMethod]
         public void NoMatchZones()
         {
-            var zone = youZonedParser.ZoneChanged("There are no players in EverQuest that match those who filters.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("There are no players in EverQuest that match those who filters.", DateTime.Now, 0, false);
             Assert.IsNull(zone);
         }
 
         [TestMethod]
         public void MatchZoneWhoFilter()
         {
-            var zone = youZonedParser.ZoneChanged("There are no players in East Commonlands that match those who filters.", DateTime.Now, 0);
+            var zone = youZonedParser.ZoneChanged("There are no players in East Commonlands that match those who filters.", DateTime.Now, 0, false);
             Assert.IsNull(zone);
         }
     }

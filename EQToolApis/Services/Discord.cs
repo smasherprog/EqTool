@@ -5,13 +5,13 @@ using EQToolShared.Discord;
 using EQToolShared.Enums;
 using Hangfire;
 using Microsoft.Extensions.Options;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 
 namespace EQToolApis.Services
 {
     public interface IDiscordService
     {
-        public void Login();
         public List<Message> ReadMessages(long? lastid, Servers server);
         public List<Message> ReadMessageHistory(long? lastid, Servers server);
     }
@@ -33,27 +33,6 @@ namespace EQToolApis.Services
             token = options.Value.token;
             ChannelIds[(int)Servers.Green] = "789988380754706523";
             ChannelIds[(int)Servers.Blue] = "789988433220075530";
-        }
-
-        public void Login()
-        {
-            //if (loginResponse != null)
-            //{
-            //    return;
-            //}
-            //var req = new LoginRequest
-            //{
-            //    login = login,
-            //    password = password
-            //};
-            //var result = _client.PostAsJsonAsync("https://discord.com/api/v9/auth/login", req).Result;
-            //var res = result.Content.ReadAsStringAsync().Result;
-            //var resobject = Newtonsoft.Json.JsonConvert.DeserializeObject<LoginResponse>(res);
-            //loginResponse = resobject;
-            //if (string.IsNullOrWhiteSpace(loginResponse.Token))
-            //{
-            //    throw new Exception($"Login Failed: {res}");
-            //}
         }
 
         public List<Message> ReadMessages(long? lastid, Servers server)
@@ -110,12 +89,6 @@ namespace EQToolApis.Services
                 }
             }
         }
-        public class ThrottledItem
-        {
-            public int ItemId { get; set; }
-
-            public DateTime LastAdd { get; set; }
-        }
 
         public class DiscordJob
         {
@@ -124,7 +97,9 @@ namespace EQToolApis.Services
             private readonly EQToolContext dbcontext;
             private readonly DBData dBData;
             private readonly PlayerCacheV2 playerCache;
-            private readonly List<ThrottledItem>[] ThrottleList = new List<ThrottledItem>[(int)(Servers.Blue + 1)];
+            // when the last kept auction of each popular item was posted, by item id; static because
+            // Hangfire makes a new job object for every run
+            private static readonly ConcurrentDictionary<int, DateTimeOffset> LastKeptAuction = new();
             private readonly EQToolShared.Discord.DiscordAuctionParse discordAuctionParse;
 
             public DiscordJob(PlayerCacheV2 playerCache, DBData dBData, IDiscordService discordService, EQToolContext dbcontext, IBackgroundJobClient backgroundJobClient, EQToolShared.Discord.DiscordAuctionParse discordAuctionParse)
@@ -135,15 +110,33 @@ namespace EQToolApis.Services
                 this.dbcontext = dbcontext;
                 this.backgroundJobClient = backgroundJobClient;
                 this.discordService = discordService;
-                for (var i = 0; i < ThrottleList.Length; i++)
+            }
+
+            // Popular items are kept at most once every 5 minutes. This goes by when the auction was
+            // posted, so importing a backlog, or the same messages again, keeps the right ones.
+            private static bool IsThrottled(int itemId, DateTimeOffset posted)
+            {
+                if (LastKeptAuction.TryGetValue(itemId, out var last))
                 {
-                    ThrottleList[i] = [];
+                    var gap = (posted - last).Duration();
+                    if (gap > TimeSpan.Zero && gap < TimeSpan.FromMinutes(5))
+                    {
+                        return true;
+                    }
                 }
+                LastKeptAuction[itemId] = posted;
+                return false;
             }
 
             private List<EQTunnelMessageV2> AddMessages(List<Message> messages, Servers server)
             {
                 var messagesinserted = new List<EQTunnelMessageV2>();
+                // an import that failed part way may have saved some of these already
+                var ids = messages.Select(a => a.id).ToList();
+                var saved = dbcontext.EQTunnelMessagesV2
+                    .Where(a => a.Server == server && ids.Contains(a.DiscordMessageId))
+                    .Select(a => new { a.DiscordMessageId, a.AuctionType })
+                    .ToList();
                 foreach (var item in messages)
                 {
                     var discordpricingdata = discordAuctionParse.Parse(item.Text);
@@ -174,6 +167,11 @@ namespace EQToolApis.Services
 
                         foreach (var auctionTypeItems in discordpricingdata.Items.GroupBy(a => a.AuctionType))
                         {
+                            if (saved.Any(a => a.DiscordMessageId == item.id && a.AuctionType == auctionTypeItems.Key))
+                            {
+                                continue;
+                            }
+
                             var m = new DB.Models.EQTunnelMessageV2
                             {
                                 AuctionType = auctionTypeItems.Key,
@@ -198,19 +196,9 @@ namespace EQToolApis.Services
                                     _ = dbcontext.SaveChanges();
                                     _ = Interlocked.Add(ref dBData.TotalUniqueItems, 1);
                                 }
-                                if (eqitem.TotalWTBLast90DaysCount > 3000)
+                                if (eqitem.TotalWTBLast90DaysCount > 3000 && IsThrottled(eqitem.EQitemId, item.timestamp))
                                 {
-                                    var iteminthrottlelist = ThrottleList[(int)server].FirstOrDefault(a => a.ItemId == eqitem.EQitemId);
-                                    if (iteminthrottlelist == null)
-                                    {
-                                        iteminthrottlelist = new ThrottledItem { ItemId = eqitem.EQitemId, LastAdd = DateTime.Now };
-                                        ThrottleList[(int)server].Add(iteminthrottlelist);
-                                    }
-                                    else if ((DateTime.Now - iteminthrottlelist.LastAdd).TotalMinutes < 5)
-                                    {
-                                        continue;
-                                    }
-                                    iteminthrottlelist.LastAdd = DateTime.Now;
+                                    continue;
                                 }
 
                                 var auctionitem = new EQTunnelAuctionItemV2
@@ -244,11 +232,13 @@ namespace EQToolApis.Services
                 return messagesinserted;
             }
 
-            [AutomaticRetry(Attempts = 0), DisplayName("ReadFutureMessages {0}")]
+            // One import at a time per server: a run that takes over a minute overlaps the next one, and both
+            // would add the same messages. The later one waits up to 10 seconds, then leaves it to the next run.
+            private const string ImportLock = "auction-import-{0}";
+
+            [AutomaticRetry(Attempts = 0), DisableConcurrentExecution(ImportLock, 10), DisplayName("ReadFutureMessages {0}")]
             public string ReadFutureMessages(Servers server)
             {
-
-                discordService.Login();
                 var lastidread = dBData.ServerData[(int)server].OrderByDescendingDiscordMessageId ?? (server == Servers.Green ? 1186054170009145345 : 1186055073739055265);
                 var possiblemessages2 = discordService.ReadMessages(lastidread, server);
                 var messages2 = AddMessages(possiblemessages2, server);
@@ -280,10 +270,9 @@ namespace EQToolApis.Services
                 return messages2.Count + " messages added";
             }
 
-            [AutomaticRetry(Attempts = 0), DisplayName("ReadPastMessages {0}")]
+            [AutomaticRetry(Attempts = 0), DisableConcurrentExecution(ImportLock, 10), DisplayName("ReadPastMessages {0}")]
             public string ReadPastMessages(Servers server)
             {
-                discordService.Login();
                 var lastidread = dBData.ServerData[(int)server].OrderByDiscordMessageId ?? (server == Servers.Green ? 1186054170009145345 : 1186055073739055265);
                 var possiblemessages = discordService.ReadMessageHistory(lastidread, server);
                 var messages = AddMessages(possiblemessages, server);
@@ -343,7 +332,6 @@ namespace EQToolApis.Services
 
             public string DoItemPricing(Servers server, Queue<int> ids, PricingDate pricingDate)
             {
-                discordService.Login();
                 var itemids = DequeueChunk(ids, 50).ToList();
                 var items = dbcontext.EQitemsV2.Where(a => itemids.Contains(a.EQitemId)).ToList();
 

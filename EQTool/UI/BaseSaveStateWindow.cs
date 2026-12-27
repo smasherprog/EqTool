@@ -156,13 +156,14 @@ namespace EQTool.UI
 
         private void SaveWindowState(EQTool.Models.WindowState windowState)
         {
-            windowState.WindowRect = new Rect
+            var current = new Rect
             {
                 X = Left,
                 Y = Top,
                 Height = Height,
                 Width = Width
             };
+            windowState.WindowRect = WindowBounds.RectToSave(WindowState, current, RestoreBounds);
             windowState.State = WindowState;
             windowState.AlwaysOnTop = Topmost;
         }

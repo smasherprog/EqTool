@@ -20,7 +20,7 @@ jobs:
     steps:
       - task: UseDotNet@2
         inputs:
-          version: 10.x
+          version: 11.x
 
       - task: DotNetCoreCLI@2
         displayName: Test
@@ -35,7 +35,7 @@ jobs:
     steps:
       - task: UseDotNet@2
         inputs:
-          version: 10.x
+          version: 11.x
 
       - task: SetAssemblyVersion@2021
         inputs:
@@ -100,7 +100,7 @@ jobs:
     steps:
       - task: UseDotNet@2
         inputs:
-          version: 10.x
+          version: 11.x
 
       - task: SetAssemblyVersion@2021
         inputs:

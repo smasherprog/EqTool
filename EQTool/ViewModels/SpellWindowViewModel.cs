@@ -111,7 +111,7 @@ namespace EQTool.ViewModels
         {
             appDispatcher.DispatchUI(() =>
             {
-                var itemstoremove = SpellList.Where(a => a.GroupName == EQSpells.SpaceYou).ToList();
+                var itemstoremove = SpellList.Where(IsYourTimer).ToList();
                 foreach (var item in itemstoremove)
                 {
                     _ = SpellList.Remove(item);
@@ -312,6 +312,10 @@ namespace EQTool.ViewModels
                     {
                         hidespell = settings.ShowRing8RollTime == false;
                     }
+                    else if (item.GroupName == CustomTimer.CustomerTime && item.Name.Contains(CustomTimer.FactionPull))
+                    {
+                        hidespell = settings.ShowFactionPulls == false;
+                    }
 
                     item.ColumnVisibility = hidespell ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
                 }
@@ -369,6 +373,7 @@ namespace EQTool.ViewModels
                     foreach (var spell in playerSpells)
                     {
                         (spell.Name, spell.GroupName) = (spell.GroupName, spell.Name);
+                        spell.IsGroupedBySpell = !spell.IsGroupedBySpell;
                     }
                     PCSpellsGroupedByTarget = !PCSpellsGroupedByTarget;
                 }
@@ -447,7 +452,9 @@ namespace EQTool.ViewModels
                 {
                     match.GroupName = spellname;
                     match.Name = groupname;
+                    match.IsGroupedBySpell = true;
                 }
+                UseExistingGroupCasing(match);
 
                 if (overWrite)
                 {
@@ -493,10 +500,24 @@ namespace EQTool.ViewModels
             });
         }
 
+        // The window groups rows by exact GroupName, but a mob named "a fiery watcher" in chat is
+        // "A fiery watcher" at the start of a log line, so a row joins the group already showing
+        // that name in any case. Call on the UI thread.
+        private void UseExistingGroupCasing(BaseTriggerViewModel match)
+        {
+            var existing = SpellList.FirstOrDefault(a => a.GroupName != match.GroupName &&
+                string.Equals(a.GroupName, match.GroupName, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                match.GroupName = existing.GroupName;
+            }
+        }
+
         public void TryAdd(TimerViewModel match, bool allowDuplicates = false)
         {
             appDispatcher.DispatchUI(() =>
             {
+                UseExistingGroupCasing(match);
                 if (!allowDuplicates)
                 {
                     var existing = SpellList.FirstOrDefault(a => a.SpellViewModelType == SpellViewModelType.Timer &&
@@ -509,6 +530,29 @@ namespace EQTool.ViewModels
                 }
 
                 SpellList.Add(match);
+            });
+        }
+
+        // The game gave the time left on your discipline cooldown, so correct its row; without one, show
+        // the given timer. When the game didn't say which discipline, it's the latest one you used.
+        public void UpdateYourDisciplineCooldown(TimerViewModel timer, bool isNamed)
+        {
+            appDispatcher.DispatchUI(() =>
+            {
+                var cooldown = SpellList.OfType<TimerViewModel>().LastOrDefault(a => a.GroupName == EQSpells.SpaceYou &&
+                    (isNamed ? string.Equals(a.Name, timer.Name, StringComparison.OrdinalIgnoreCase) : P99Disciplines.IsCooldownName(a.Name)));
+                if (cooldown == null)
+                {
+                    TryAdd(timer);
+                    return;
+                }
+
+                if (timer.TotalRemainingDuration > cooldown.TotalDuration)
+                {
+                    cooldown.TotalDuration = timer.TotalRemainingDuration;
+                }
+                cooldown.TotalRemainingDuration = timer.TotalRemainingDuration;
+                cooldown.UpdatedDateTime = DateTime.Now;
             });
         }
 
@@ -601,12 +645,25 @@ namespace EQTool.ViewModels
 
             appDispatcher.DispatchUI(() =>
             {
-                var spells = SpellList.Where(a => possiblespellnames.Any(b => string.Equals(a.Name, b, StringComparison.OrdinalIgnoreCase)) && a.GroupName == EQSpells.SpaceYou).ToList();
+                var spells = SpellList.Where(a => possiblespellnames.Any(b => string.Equals(a.Name, b, StringComparison.OrdinalIgnoreCase)) && IsYourTimer(a)).ToList();
                 if (spells.Count() == 1)
                 {
                     _ = SpellList.Remove(spells.FirstOrDefault());
                 }
             });
+        }
+
+        // the player's own timers: everything in the " You " group, plus the player's active disciplines,
+        // which are shown in the Custom Timer group instead
+        private static bool IsYourTimer(BaseTriggerViewModel item)
+        {
+            return item.GroupName == EQSpells.SpaceYou || (item is DisciplineTimerViewModel disc && disc.IsYou);
+        }
+
+        // the roll timers that UpdateAPITimers lists for every player on the server
+        internal static bool IsServerTimer(BaseTriggerViewModel item)
+        {
+            return item.SpellViewModelType == SpellViewModelType.Timer && (item.Name.StartsWith(CustomTimer.Ring8) || item.Name.StartsWith(CustomTimer.ScoutTime));
         }
 
         private Spell RollTimerIcon = null;
@@ -627,7 +684,7 @@ namespace EQTool.ViewModels
                 var timersData = pigParseApi.GetRollTimers(s.Value);
                 appDispatcher.DispatchUI(() =>
                 {
-                    var existing = SpellList.Where(a => a.SpellViewModelType == SpellViewModelType.Timer && (a.Name.StartsWith("Ring 8 Roll Timer") || a.Name.StartsWith("Scout Charisa Timer"))).ToList();
+                    var existing = SpellList.Where(IsServerTimer).ToList();
                     foreach (var item in existing)
                     {
                         _ = SpellList.Remove(item);

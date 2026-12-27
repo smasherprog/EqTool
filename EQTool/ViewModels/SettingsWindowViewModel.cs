@@ -123,6 +123,16 @@ namespace EQTool.ViewModels
             }
         }
 
+        public bool ShowFactionPulls
+        {
+            get => toolSettings.ShowFactionPulls ?? true;
+            set
+            {
+                toolSettings.ShowFactionPulls = value;
+                OnPropertyChanged();
+            }
+        }
+
         public int GlobalAudioVolume
         {
             get => toolSettings.GlobalAudioVolume ?? 100;

@@ -33,7 +33,7 @@ namespace EQTool.Services
 
         private void LogParser_ConEvent(object sender, ConEvent e)
         {
-            if (activePlayer.Player?.Server == null)
+            if (activePlayer.Player?.Server == null || e.IsTest)
             {
                 return;
             }
@@ -62,12 +62,15 @@ namespace EQTool.Services
 
         private void LogParser_PlayerLocationEvent(object sender, PlayerLocationEvent e)
         {
-            LastLocation = e.Location;
+            if (!e.IsTest)
+            {
+                LastLocation = e.Location;
+            }
         }
 
         private void LogParser_DeathEvent(object sender, SlainEvent e)
         {
-            if (activePlayer.Player?.Server == null)
+            if (activePlayer.Player?.Server == null || e.IsTest)
             {
                 return;
             }
@@ -96,7 +99,7 @@ namespace EQTool.Services
 
         private void LogParser_DamageEvent(object sender, DamageEvent e)
         {
-            if (activePlayer.Player?.Server == null || !Zones.KaelFactionMobs.Contains(e.TargetName))
+            if (activePlayer.Player?.Server == null || e.IsTest || !Zones.KaelFactionMobs.Contains(e.TargetName))
             {
                 return;
             }
@@ -129,7 +132,7 @@ namespace EQTool.Services
 
         private void LogParser_SpellCastOnOtherEvent(object sender, SpellCastOnOtherEvent e)
         {
-            if (activePlayer.Player?.Server == null || !Zones.KaelFactionMobs.Contains(e.TargetName))
+            if (activePlayer.Player?.Server == null || e.IsTest || !Zones.KaelFactionMobs.Contains(e.TargetName))
             {
                 return;
             }

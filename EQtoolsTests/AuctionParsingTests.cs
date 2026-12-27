@@ -424,6 +424,50 @@ namespace EQtoolsTests
         }
 
         [TestMethod]
+        [DataRow("Silver Chitin Wristband (got 2) 4k", "Silver Chitin Wristband", 4000)]
+        [DataRow("Silver Chitin Wristband (2 left) 4k", "Silver Chitin Wristband", 4000)]
+        [DataRow("Silver Chitin Wristband(2)4k", "Silver Chitin Wristband", 4000)]
+        // brackets that aren't just a remark are left alone
+        [DataRow("(Silver Chitin Wristband 4k)", "Silver Chitin Wristband", 4000)]
+        [DataRow("words of collection (beza) 56pp", "Words of Collection (Beza)", 56)]
+        [DataRow("Apprentice Rune (Complete) 20p", "Apprentice Rune (Complete)", 20)]
+        [DataRow("Silver Chitin Wristband (4k) 2 left", "Silver Chitin Wristband", null)]
+        public void RemarksInBracketsDoNotHideThePrice(string auction, string name, int? price)
+        {
+            var item = discordAuctionParse.Parse($"Vermeil auctions, 'WTS {auction}'").Items.Single();
+            Assert.AreEqual(name, item.Name);
+            Assert.AreEqual(price, item.Price);
+        }
+
+        [TestMethod]
+        [DataRow("(WTS) Silver Chitin Wristband 4k", AuctionType.WTS)]
+        [DataRow("(wtb) Silver Chitin Wristband 4k", AuctionType.WTB)]
+        [DataRow("WTS Fungus Covered Scale Tunic 50k (WTB) Silver Chitin Wristband 4k", AuctionType.WTB)]
+        public void SaleTypeInBracketsIsKept(string auction, AuctionType type)
+        {
+            var item = discordAuctionParse.Parse($"Vermeil auctions, '{auction}'").Items.Single(a => a.Name == "Silver Chitin Wristband");
+            Assert.AreEqual(type, item.AuctionType);
+            Assert.AreEqual(4000, item.Price);
+        }
+
+        [TestMethod]
+        [DataRow("Silver Chitin Wristband (got 2) Peridot 10p")]
+        [DataRow("Silver Chitin Wristband, Peridot 10p")]
+        public void NextItemKeepsItsFirstLetter(string auction)
+        {
+            var items = discordAuctionParse.Parse($"Vermeil auctions, 'WTS {auction}'").Items;
+            Assert.IsNull(items.Single(a => a.Name == "Silver Chitin Wristband").Price);
+            Assert.AreEqual(10, items.Single(a => a.Name == "Peridot").Price);
+        }
+
+        [TestMethod]
+        public void ItemsInBracketsAreStillFound()
+        {
+            var result = discordAuctionParse.Parse("Vermeil auctions, 'WTS Fungus Covered Scale Tunic (or trade for Silver Chitin Wristband) 50k'");
+            CollectionAssert.AreEquivalent(new[] { "Fungus Covered Scale Tunic", "Silver Chitin Wristband" }, result.Items.Select(a => a.Name).ToList());
+        }
+
+        [TestMethod]
         public void Parse23()
         {
             var result = discordAuctionParse.Parse("Grecc auctions, 'WTS Orc Scalpx50 4p/ea - 200p for all Shiny Brass Idol 400p'");

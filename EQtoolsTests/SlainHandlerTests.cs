@@ -7,6 +7,7 @@ using EQToolShared;
 using EQToolShared.Enums;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace EQtoolsTests
@@ -477,6 +478,171 @@ namespace EQtoolsTests
             logParser.Push("You gain party experience!!", DateTime.Now);
             logParser.Push("You fail to locate any food nearby.", DateTime.Now);
             Assert.AreEqual(1, CalledCounter);
+        }
+
+        private const string Scout = "You have slain a frost giant scout!";
+        private const string Faction1 = "Your faction standing with ClawsofVeeshan got better.";
+        private const string Faction2 = "Your faction standing with Kromrif got worse.";
+        private const string Exp = "You gain experience!!";
+
+        // The death timers left after the lines, and one more that has nothing to do with a kill.
+        private string DeathTimers(params string[] lines)
+        {
+            foreach (var line in lines.Append("Lilrez begins to cast a spell."))
+            {
+                logParser.Push(line, DateTime.Now);
+            }
+            return string.Join(", ", spellWindowViewModel.SpellList.Where(a => a.Name.StartsWith("--Dead-- ")).Select(a => a.Name.Substring("--Dead-- ".Length)));
+        }
+
+        [TestMethod]
+        [DataRow(Faction1, Faction2)]
+        [DataRow(Exp)]
+        [DataRow(Faction1, Faction2, Exp)]
+        public void BackToBackKillsGiveOneTimerEach(params string[] messages)
+        {
+            var kill = messages.Prepend(Scout).ToArray();
+            Assert.AreEqual("a frost giant scout, a frost giant scout_2, a frost giant scout_3", DeathTimers([.. kill, .. kill, .. kill]));
+        }
+
+        [TestMethod]
+        public void BackToBackKillsWithTheSlainMessageLastGiveOneTimerEach()
+        {
+            Assert.AreEqual("a frost giant scout, a frost giant scout_2", DeathTimers(Faction1, Faction2, Exp, Scout, Faction1, Faction2, Exp, Scout));
+        }
+
+        [TestMethod]
+        public void BackToBackKillsOfDifferentMobsGiveOneTimerEach()
+        {
+            Assert.AreEqual("a frost giant scout, a zol ghoul knight", DeathTimers(Scout, Faction1, Faction2, Exp, "You have slain a zol ghoul knight!", "Your faction standing with FrogloksofGuk got better.", Exp));
+        }
+
+        // Mobs that are too low level for the player give no experience, and many mobs change no faction.
+        [TestMethod]
+        public void KillsWithoutExperienceGiveOneTimerEach()
+        {
+            var lowLevel = "You have slain a skeleton!";
+            Assert.AreEqual("a skeleton, a frost giant scout, a skeleton_2", DeathTimers(lowLevel, Scout, Exp, lowLevel));
+            spellWindowViewModel.SpellList.Clear();
+            Assert.AreEqual("a skeleton, a frost giant scout, a skeleton_3", DeathTimers(lowLevel, Faction1, Faction2, Scout, Faction1, Faction2, Exp, lowLevel, Faction1, Faction2));
+        }
+
+        [TestMethod]
+        public void KillsTooFarAwayForASlainMessageGiveOneTimerEach()
+        {
+            Assert.AreEqual("a frost giant scout, Exp Slain, Exp Slain_2", DeathTimers(Scout, Faction1, Exp, Faction1, Exp, Faction1, Exp));
+        }
+
+        [TestMethod]
+        public void PlayerDeathLeavesTheMessagesToTheMob()
+        {
+            var playerDeath = "Marantula has been slain by an ancient wyvern!";
+            Assert.AreEqual("a frost giant scout", DeathTimers(Scout, playerDeath, Faction1, Faction2, Exp));
+            Assert.AreEqual("a frost giant scout, Exp Slain", DeathTimers(Faction1, Faction2, Exp, playerDeath));
+        }
+
+        // An NPC that isn't in the NPC list gets no timer, but the messages are still its own.
+        [TestMethod]
+        [DataRow("Notlisted`Tae")]
+        [DataRow("Adjutant Notlisted")]
+        public void UnknownNpcKeepsItsMessages(string npc)
+        {
+            Assert.AreEqual("", DeathTimers($"{npc} has been slain by Robobard!", Faction1, Faction2, Exp));
+        }
+
+        // Taken from real log files, with other names for the players.
+        private static IEnumerable<(string Kills, string Timers, string[] Lines)> RealKills =>
+        [
+            ("four at once, one faction", "a ravishing drolvarg, a ravishing drolvarg_2, a ravishing drolvarg_3, a ravishing drolvarg_4",
+            [
+                "You have slain a ravishing drolvarg!",
+                "Your faction standing with PackofTomar could not possibly get any worse.",
+                "You have slain a ravishing drolvarg!",
+                "Your faction standing with PackofTomar could not possibly get any worse.",
+                "You have slain a ravishing drolvarg!",
+                "Your faction standing with PackofTomar could not possibly get any worse.",
+                "You have slain a ravishing drolvarg!",
+                "Your faction standing with PackofTomar could not possibly get any worse.",
+            ]),
+            ("two at once by someone in the group", "a ravishing drolvarg, a ravishing drolvarg_2",
+            [
+                "a ravishing drolvarg has been slain by Robobard!",
+                "Your faction standing with PackofTomar could not possibly get any worse.",
+                "a ravishing drolvarg has been slain by Robobard!",
+                "Your faction standing with PackofTomar could not possibly get any worse.",
+            ]),
+            ("three at once, only experience", "a Raptor, a Raptor_2, a Raptor_3",
+            [
+                "You have slain a Raptor!",
+                "You gain experience!!",
+                "a Raptor has been slain by Robobard!",
+                "You gain experience!!",
+                "a Raptor has been slain by Robobard!",
+                "You gain experience!!",
+            ]),
+            ("four at once, no other messages", "greater spurbone, greater spurbone_2, greater spurbone_3, greater spurbone_4",
+            [
+                "greater spurbone has been slain by Robobard!",
+                "greater spurbone has been slain by Robobard!",
+                "greater spurbone has been slain by Robobard!",
+                "greater spurbone has been slain by Robobard!",
+            ]),
+            ("one with all three messages", "sebilite juggernaut",
+            [
+                "You have slain sebilite juggernaut!",
+                "Your faction standing with LegionofCabilis got better.",
+                "Your faction standing with Trakanon could not possibly get any worse.",
+                "You gain party experience!!",
+            ]),
+            ("one with five factions", "Renux Herkanor",
+            [
+                "Renux Herkanor has been slain by Robobard!",
+                "Your faction standing with CircleofUnseenHands got worse.",
+                "Your faction standing with CorruptQeynosGuards got worse.",
+                "Your faction standing with GuardsofQeynos could not possibly get any better.",
+                "Your faction standing with KaneBayle got worse.",
+                "Your faction standing with MerchantsofQeynos could not possibly get any better.",
+                "You gain party experience!!",
+            ]),
+            ("two too far away, factions and experience", "Exp Slain, Exp Slain_2",
+            [
+                "Your faction standing with DenizensofFear got worse.",
+                "You gain party experience!!",
+                "Your faction standing with DenizensofFear got worse.",
+                "You gain party experience!!",
+            ]),
+            ("two too far away, only factions", "Faction Slain, Faction Slain_2",
+            [
+                "Your faction standing with ClawsofVeeshan got better.",
+                "Your faction standing with Coldain could not possibly get any better.",
+                "Your faction standing with Kromrif could not possibly get any worse.",
+                "Your faction standing with Kromzek could not possibly get any worse.",
+                "Your faction standing with ClawsofVeeshan got better.",
+                "Your faction standing with Coldain could not possibly get any better.",
+                "Your faction standing with Kromrif could not possibly get any worse.",
+                "Your faction standing with Kromzek could not possibly get any worse.",
+            ]),
+            ("one with a one word name", "Rlinf`Tae",
+            [
+                "Rlinf`Tae has been slain by Robobard!",
+                "Your faction standing with ClawsofVeeshan got worse.",
+                "Your faction standing with GuardiansofVeeshan could not possibly get any worse.",
+            ]),
+            ("one with four factions", "Adjutant Pelurr",
+            [
+                "Adjutant Pelurr has been slain by Robobard!",
+                "Your faction standing with ClawsofVeeshan got better.",
+                "Your faction standing with Coldain got better.",
+                "Your faction standing with Kromrif could not possibly get any worse.",
+                "Your faction standing with Kromzek got worse.",
+            ]),
+        ];
+
+        [TestMethod]
+        [DynamicData(nameof(RealKills))]
+        public void RealKillsGiveOneTimerEach(string kills, string timers, string[] lines)
+        {
+            Assert.AreEqual(timers, DeathTimers(lines), kills);
         }
     }
 }

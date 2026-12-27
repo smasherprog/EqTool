@@ -465,7 +465,7 @@ namespace EQTool.UI.SettingsComponents
                         catch (FormatException)
                         {
                         }
-                        var match = damageLogParser.Match(message, timestamp, linecounter++);
+                        var match = damageLogParser.Match(message, timestamp, linecounter++, isTest: true);
                         if (match != null)
                         {
                             fightlist.Add(new KeyValuePair<string, DamageEvent>(item, match));
@@ -794,11 +794,6 @@ namespace EQTool.UI.SettingsComponents
             ((App)System.Windows.Application.Current).ApplyAlwaysOnTop();
         }
 
-        private void testFTE(object sender, RoutedEventArgs e)
-        {
-            settingsTestRunOverlay.RunTest(OverlayTypes.FTEEvent);
-        }
-
         private void testAfkAttacked(object sender, RoutedEventArgs e)
         {
             settingsTestRunOverlay.RunTest(OverlayTypes.AfkAttackedEvent);
@@ -901,11 +896,6 @@ namespace EQTool.UI.SettingsComponents
             });
         }
 
-        private void testRootBreak(object sender, RoutedEventArgs e)
-        {
-            settingsTestRunOverlay.RunTest(OverlayTypes.RootBreakEvent);
-        }
-
         private void testDeathLoop(object sender, RoutedEventArgs e)
         {
             settingsTestRunOverlay.RunTest(OverlayTypes.DeathLoopEvent);
@@ -918,22 +908,14 @@ namespace EQTool.UI.SettingsComponents
                 return;
             }
             // make button behavior a toggle button, just use the first one in the list as the indicator
-            if (SettingsWindowData.ActivePlayer.Player.FTEOverlay)
+            if (SettingsWindowData.ActivePlayer.Player.DeathLoopOverlay)
             {
-                SettingsWindowData.ActivePlayer.Player.FTEOverlay = false;
-                SettingsWindowData.ActivePlayer.Player.FTETimerOverlay = false;
-                SettingsWindowData.ActivePlayer.Player.ZlandicarOverlay = false;
-                SettingsWindowData.ActivePlayer.Player.RootWarningOverlay = false;
                 SettingsWindowData.ActivePlayer.Player.DeathLoopOverlay = false;
                 SettingsWindowData.ActivePlayer.Player.ChChainOverlay = false;
                 SettingsWindowData.ActivePlayer.Player.ChChainWarningOverlay = false;
             }
             else
             {
-                SettingsWindowData.ActivePlayer.Player.FTEOverlay = true;
-                SettingsWindowData.ActivePlayer.Player.FTETimerOverlay = true;
-                SettingsWindowData.ActivePlayer.Player.ZlandicarOverlay = true;
-                SettingsWindowData.ActivePlayer.Player.RootWarningOverlay = true;
                 SettingsWindowData.ActivePlayer.Player.DeathLoopOverlay = true;
                 SettingsWindowData.ActivePlayer.Player.ChChainOverlay = true;
                 SettingsWindowData.ActivePlayer.Player.ChChainWarningOverlay = true;
@@ -947,21 +929,13 @@ namespace EQTool.UI.SettingsComponents
                 return;
             }
             // make button behavior a toggle button, just use the first one in the list as the indicator
-            if (SettingsWindowData.ActivePlayer.Player.FTEAudio)
+            if (SettingsWindowData.ActivePlayer.Player.DeathLoopAudio)
             {
-                SettingsWindowData.ActivePlayer.Player.FTEAudio = false;
-                SettingsWindowData.ActivePlayer.Player.FTETimerAudio = false;
-                SettingsWindowData.ActivePlayer.Player.ZlandicarAudio = false;
-                SettingsWindowData.ActivePlayer.Player.RootWarningAudio = false;
                 SettingsWindowData.ActivePlayer.Player.DeathLoopAudio = false;
                 SettingsWindowData.ActivePlayer.Player.ChChainWarningAudio = false;
             }
             else
             {
-                SettingsWindowData.ActivePlayer.Player.FTEAudio = true;
-                SettingsWindowData.ActivePlayer.Player.FTETimerAudio = true;
-                SettingsWindowData.ActivePlayer.Player.ZlandicarAudio = true;
-                SettingsWindowData.ActivePlayer.Player.RootWarningAudio = true;
                 SettingsWindowData.ActivePlayer.Player.DeathLoopAudio = true;
                 SettingsWindowData.ActivePlayer.Player.ChChainWarningAudio = true;
             }
@@ -1053,11 +1027,6 @@ namespace EQTool.UI.SettingsComponents
         private void toggleSpellConsoleOutput(object sender, RoutedEventArgs e)
         {
             debugOutput.LogSpells = !debugOutput.LogSpells;
-        }
-
-        private void testFTETimers(object sender, RoutedEventArgs e)
-        {
-            settingsTestRunOverlay.RunTest(OverlayTypes.FTETimerEvent);
         }
 
         private void RefreshUIFiles(object sender, RoutedEventArgs e)
@@ -1457,12 +1426,6 @@ namespace EQTool.UI.SettingsComponents
 
         private void testBardCounts(object sender, RoutedEventArgs e)
         {
-            var button = sender as System.Windows.Controls.Button;
-            if (!button?.IsEnabled ?? true)
-            {
-                return;
-            }
-
             if (SettingsWindowData.ActivePlayer?.Player == null)
             {
                 return;
@@ -1473,28 +1436,10 @@ namespace EQTool.UI.SettingsComponents
 
             ((App)System.Windows.Application.Current).OpenOverLayWindow();
 
-            button.IsEnabled = false;
-            _ = Task.Factory.StartNew(() =>
-            {
-                try
-                {
-                    // small sleeps to keep events inside the bard tracking window
-                    PushLog("Your Location is 206.11, -13.83, 3.44");
-
-                    for (var i = 0; i < 5; i++)
-                    {
-                        PushLog("A death beetle winces.");
-                    }
-
-                    PushLog("Your target resisted the Chords of Dissonance spell.");
-
-                    PushLog("You have become better at Stringed Instruments! (58)");
-                }
-                finally
-                {
-                    appDispatcher.DispatchUI(() => { button.IsEnabled = true; });
-                }
-            });
+            // shown directly, because log lines are only counted for bards
+            const string text = "6 Total | 5 Hits | 1 Resist";
+            logEvents.Handle(new OverlayEvent { Text = text, ForeGround = System.Windows.Media.Brushes.Yellow, Duration = TimeSpan.FromSeconds(3) });
+            textToSpeach.Say(text);
         }
 
 

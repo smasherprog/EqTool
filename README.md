@@ -6,10 +6,10 @@
 Instructions:
 <ul>
 <li>
-<h2>Project 1999: Download <a href="https://github.com/smasherprog/EqTool/releases/download/5.26.1119.1/EQTool_P995.26.1119.1.zip">Windows P99</a>, Unzip it and run EQTool.exe</h2>
+<h2>Project 1999: Download <a href="https://github.com/smasherprog/EqTool/releases/download/5.26.1224.3/EQTool_P995.26.1224.3.zip">Windows P99</a>, Unzip it and run EQTool.exe</h2>
 </li> 
  <li>
-<h2>Linux Project 1999 Download <a href="https://github.com/smasherprog/EqTool/releases/download/5.26.1119.1/EQTool_Linux5.26.1119.1.zip">Linux P99</a>, Unzip it and run EQTool.exe</h2>
+<h2>Linux Project 1999 Download <a href="https://github.com/smasherprog/EqTool/releases/download/5.26.1224.3/EQTool_Linux5.26.1224.3.zip">Linux P99</a>, Unzip it and run EQTool.exe</h2>
   <p>For WINE help check out https://github.com/brandor5/eqtool-wine-setup</p>
 </li>
  <li><h3><a href="https://discord.gg/pp3sM4wFEE">Discord</a></h3></li>
@@ -37,15 +37,15 @@ Features:
 <li>Remove Spells from List if "Worn off message occurs"</li> 
 <li>Mob Info Window gives details about mobs that you con in game.</li>
 <li>Automatically remove dead npc/player from the spell list.</li> 
-<li>Auto detect level and class!</li>
+<li>Auto detect level and class, from spells and from disciplines!</li>
 <li>DPS is trailing 12 second average.</li>
 <li>Show fight Session data for comparisons.</li>
 <li>The following spells have counters that are automatically tracked: <br/>Mana Sieve<br/> LowerElement (Flux Staff Effect)<br/> Concussion<br/> Flame Lick<br/> Jolt<br/> Cinder Jolt<br/> Rage of Vallon<br/> Waves of the Deep Sea<br/> Anarchy<br/> Breath of the Sea<br/> Frostbite<br/> Judgment of Ice<br/> Storm Strike<br/> Shrieking Howl<br/> Static Strike<br/> Rage of Zek<br/> Blinding Luminance<br/> Flash of Light. Bard AOE resists (Chords of Dissonance, Denon's Disruptive Discord, Selo's Chords of Cessation, Selo's Assonant Strane) are also counted.</li> 
-<li><b>Built-In Trigger Library</b>: ready-made triggers organized into <b>Combat</b>, <b>Encounters</b> (per-zone folders), and <b>Utility</b> in the Triggers settings tab (marked with a gold lock). Includes: Enrage, Levitate/Invis fading, Charm Break, Failed Feign, Group Invite, NPC Gating, Tells You, Resists, Dragon Roar (with 36 second timer), VP Hoskar Resto (Diseased Cloud), Death Touch (Fright/Dread), Avatar of War lockout, Spell Worn Off, Zone Entry, Exp Timer, spell feedback alerts (fizzle, interrupt, out of mana, resist, and more), and 30+ raid AOE warnings with countdown timers for Temple of Veeshan, Veeshan's Peak, Skyshrine, Sebilis, Skyfire, Kael, Sol B, Permafrost, Dragon Necropolis, Plane of Growth, and more. Each can be enabled/disabled individually; their outputs and timers can be customized, and triggers you haven't edited receive fixes automatically with updates.</li>
-<li>The following Audio/Visual alerts are also available: <br/>FTE (includes Guild)<br/> Root Break<br/> Bard swarm/hit counts<br/> Death Loop<br/> and <b>CH Chain</b></li>
+<li><b>Built-In Trigger Library</b>: ready-made triggers organized into <b>Combat</b>, <b>Encounters</b> (per-zone folders), and <b>Utility</b> in the Triggers settings tab (marked with a gold lock). Includes: Enrage, FTE (includes Guild), Root Break, Levitate/Invis fading, Charm Break, Failed Feign, Taunt Success, Group Invite, NPC Gating, Tells You, Resists, Dragon Roar (with 36 second timer), VP Hoskar Resto (Diseased Cloud), Death Touch (Fright/Dread), Avatar of War lockout, Spell Worn Off, Zone Entry, Exp Timer, spell feedback alerts (fizzle, interrupt, out of mana, resist, and more), and 30+ raid AOE warnings with countdown timers for Temple of Veeshan, Veeshan's Peak, Skyshrine, Sebilis, Skyfire, Kael, Sol B, Permafrost, Dragon Necropolis, Plane of Growth, and more. Each can be enabled/disabled individually; their outputs and timers can be customized, and triggers you haven't edited receive fixes automatically with updates.</li>
+<li>The following Audio/Visual alerts are also available: <br/>Bard swarm/hit counts<br/> Death Loop<br/> and <b>CH Chain</b></li>
 <li>Trigger editor quality of life: triggers can be restricted to a specific zone, colors are curated to stay readable on the overlay, and the Test box auto-generates a log line that fires the trigger so you can try it instantly.</li>
 <li>Timers on map for easy TOD tracking!</li>
-<li>All Melee disciplines show in the cooldown section of the timers window.</li>
+<li>All P99 disciplines (melee and hybrid) show in the timers window with their P99 durations, and their cooldowns shorten with level the way P99's do. Your own also count down in the overlay until they end.</li>
 <li>Pricing information in Mob info window.</li>
 <li>Save spells cast on you when you log out so when you log back in they resume counter!</li>
 <li>Raid Mod Detection: When the program detects that you are in a raid, the triggers window gets slimmed down. It will switch to show information specific to your class. For example, if you are a cleric, it will only show buffs that clerics can cast on others and your buffs. This makes the window actually useful on raids now. When raid mode is detected, the color of the triggers window switches to red indicated it is on. There is a checkbox in the settings window to disable this functionality.</li>

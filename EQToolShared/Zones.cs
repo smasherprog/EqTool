@@ -1562,7 +1562,29 @@ namespace EQToolShared
                 {
                     "",
                 },
-                RespawnTime = new TimeSpan(1, 10, 10)
+                RespawnTime = new TimeSpan(1, 10, 10),
+                NpcSpawnTimes = new List<NpcSpawnTime>() {
+                     new NpcSpawnTime
+                     {
+                          Name = "Xnyl",
+                           RespawnTime = new TimeSpan(1,10,0)
+                     },
+                    new NpcSpawnTime
+                     {
+                          Name = "Pela",
+                           RespawnTime = new TimeSpan(1,10,0)
+                     },
+                       new NpcSpawnTime
+                     {
+                          Name = "Mnyup",
+                           RespawnTime = new TimeSpan(1,10,0)
+                     },
+                          new NpcSpawnTime
+                     {
+                          Name = "Klia",
+                           RespawnTime = new TimeSpan(1,10,0)
+                     },
+                 }
             });
             ZoneInfoMap.Add("mistmoore", new ZoneInfo
             {

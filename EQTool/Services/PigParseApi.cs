@@ -44,14 +44,11 @@ namespace EQTool.Services
             return new List<Item>();
         }
 
-        public void SendPlayerData(List<Player> players, Servers server)
+        // Returns false when sending again later may help: the server couldn't be reached or had an error.
+        public bool SendPlayerData(List<Player> players, Servers server)
         {
-            _ = Task.Factory.StartNew(() =>
+            try
             {
-                if (!players.Any())
-                {
-                    return;
-                }
                 Debug.WriteLine($"Sending {players.Count} Players");
                 var url = $"https://pigparse.azurewebsites.net/api/player/upsertplayers";
                 var json = JsonConvert.SerializeObject(new
@@ -61,11 +58,12 @@ namespace EQTool.Services
                 });
                 var data = new StringContent(json, Encoding.UTF8, "application/json");
                 var res = App.httpclient.PostAsync(url, data).Result;
-                if (res.StatusCode == System.Net.HttpStatusCode.OK)
-                {
-                    _ = res.Content.ReadAsStringAsync().Result;
-                }
-            });
+                return (int)res.StatusCode < 500;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public void SendNPCActivity(NPCActivityRequest activity)

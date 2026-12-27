@@ -14,7 +14,7 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line == "It will take about 5 more seconds to prepare your camp.")
             {
@@ -26,7 +26,7 @@ namespace EQTool.Services.Parsing
                     {
                         StillCamping = false;
                         Debug.WriteLine("CampEvent");
-                        logEvents.Handle(new CampEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line });
+                        logEvents.Handle(new CampEvent { TimeStamp = timestamp, LineCounter = lineCounter, Line = line, IsTest = isTest });
                     }
                 });
                 return true;

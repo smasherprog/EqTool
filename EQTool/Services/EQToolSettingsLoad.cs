@@ -128,8 +128,9 @@ namespace EQTool.Services
         //   - A user trigger with no BuiltInId that matches a built-in by name or search text is a
         //     duplicate left over from when that trigger shipped as a plain user trigger; it is
         //     merged into the built-in (see AdoptOrphanedBuiltIn) instead of sitting at the tree root.
-        //   - A newly shipped built-in is added enabled only when it lives in the top-level
-        //     Encounters folder; everything else is added disabled.
+        //   - A newly shipped built-in is added with its definition's default enabled state
+        //     (everything except Backstabber and Exp Timer is on). After that the user's own
+        //     on/off choice is kept.
         // Returns whether the trigger list changed in a way that should be persisted.
         public static bool SyncBuiltInTriggers(EQToolSettings settings)
         {
@@ -138,7 +139,8 @@ namespace EQTool.Services
                 settings.Triggers = new List<Trigger>();
             }
 
-            var defs = BuiltInTriggers.All()
+            var library = BuiltInTriggers.All();
+            var defs = library
                 .Where(b => !string.IsNullOrEmpty(b.BuiltInId))
                 .GroupBy(b => b.BuiltInId, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -213,6 +215,7 @@ namespace EQTool.Services
                         // Keep the user's edited definition; just re-derive the structural markers.
                         t.IsBuiltIn = true;
                         t.BuiltInFolder = def.BuiltInFolder;
+                        t.PassesLineOn = def.PassesLineOn;
                         rebuilt.Add(t);
                     }
                     else
@@ -229,22 +232,18 @@ namespace EQTool.Services
                     rebuilt.Add(t);
                 }
             }
-            foreach (var def in defs.Values)
+            // A line stops at the first trigger it matches, so the library's order matters (Root Break
+            // before Spell Worn Off). A newly shipped built-in, added with its definition's default
+            // enabled state, goes ahead of every built-in that follows it in the library.
+            var following = new HashSet<string>(defs.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var def in library.Where(b => !string.IsNullOrEmpty(b.BuiltInId)))
             {
-                if (present.Contains(def.BuiltInId))
+                if (!following.Remove(def.BuiltInId) || present.Contains(def.BuiltInId))
                 {
                     continue;
                 }
-                // Newly shipped built-in: enabled the first time the user sees it.
-                if (def.BuiltInFolder == "Encounters")
-                {
-                    def.TriggerEnabled = true;
-                }
-                else
-                {
-                    def.TriggerEnabled = false;
-                }
-                rebuilt.Add(def);
+                var index = rebuilt.FindIndex(t => !string.IsNullOrEmpty(t.BuiltInId) && following.Contains(t.BuiltInId));
+                rebuilt.Insert(index < 0 ? rebuilt.Count : index, def);
                 changed = true;
             }
 

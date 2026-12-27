@@ -19,9 +19,9 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            var expGainedEvent = Match(line, timestamp, lineCounter);
+            var expGainedEvent = Match(line, timestamp, lineCounter, isTest);
             if (expGainedEvent != null)
             {
                 logEvents.Handle(expGainedEvent);
@@ -30,7 +30,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        public ExpGainedEvent Match(string line, DateTime timestamp, int lineCounter)
+        public ExpGainedEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             ExpGainedEvent rv = null;
 
@@ -41,7 +41,8 @@ namespace EQTool.Services.Parsing
                 {
                     TimeStamp = timestamp,
                     Line = line,
-                    LineCounter = lineCounter
+                    LineCounter = lineCounter,
+                    IsTest = isTest
                 };
             }
 

@@ -29,11 +29,11 @@ namespace EQTool.Services.Parsing
             _ = this.spells.AllSpells.TryGetValue("Dragon Roar", out DragonRoar);
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
-            return HandleBestGuessSpell(line, timestamp, lineCounter);
+            return HandleBestGuessSpell(line, timestamp, lineCounter, isTest);
         }
-        private bool HandleBestGuessSpell(string message, DateTime timestamp, int lineCounter)
+        private bool HandleBestGuessSpell(string message, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (message.StartsWith("Your "))
             {
@@ -47,7 +47,8 @@ namespace EQTool.Services.Parsing
                     Spell = DragonRoar,
                     TimeStamp = timestamp,
                     Line = message,
-                    LineCounter = lineCounter
+                    LineCounter = lineCounter,
+                    IsTest = isTest
                 });
                 return true;
             }
@@ -67,7 +68,8 @@ namespace EQTool.Services.Parsing
                             Spell = foundspell,
                             TimeStamp = timestamp,
                             Line = message,
-                            LineCounter = lineCounter
+                            LineCounter = lineCounter,
+                            IsTest = isTest
                         });
                         return true;
                     }
@@ -81,7 +83,8 @@ namespace EQTool.Services.Parsing
                         TargetName = targetname,
                         TimeStamp = timestamp,
                         Line = message,
-                        LineCounter = lineCounter
+                        LineCounter = lineCounter,
+                        IsTest = isTest
                     });
                     return true;
                 }
@@ -100,7 +103,8 @@ namespace EQTool.Services.Parsing
                         TargetName = EQSpells.SpaceYou,
                         TimeStamp = timestamp,
                         Line = message,
-                        LineCounter = lineCounter
+                        LineCounter = lineCounter,
+                        IsTest = isTest
                     });
                     return true;
                 }
@@ -112,7 +116,8 @@ namespace EQTool.Services.Parsing
                         TargetName = message.Replace(userCastingSpell.cast_on_other, string.Empty).Trim(),
                         TimeStamp = timestamp,
                         Line = message,
-                        LineCounter = lineCounter
+                        LineCounter = lineCounter,
+                        IsTest = isTest
                     });
                     return true;
                 }
@@ -131,7 +136,7 @@ namespace EQTool.Services.Parsing
                 {
                     var firstpart = message.Substring(0, removename + 1).Trim();
                     var spellmessage = message.Substring(removename).Trim();
-                    var matchedspell = Match(spellmessage, firstpart, timestamp, message, lineCounter);
+                    var matchedspell = Match(spellmessage, firstpart, timestamp, message, lineCounter, isTest);
                     if (matchedspell)
                     {
                         return true;
@@ -142,7 +147,7 @@ namespace EQTool.Services.Parsing
             return false;
         }
 
-        private bool Match(string spellmessage, string targetname, DateTime timestamp, string message, int lineCounter)
+        private bool Match(string spellmessage, string targetname, DateTime timestamp, string message, int lineCounter, bool isTest)
         {
             if (spells.CastOtherSpells.TryGetValue(spellmessage, out var foundspells))
             {
@@ -175,7 +180,8 @@ namespace EQTool.Services.Parsing
                     TargetName = targetname,
                     TimeStamp = timestamp,
                     Line = message,
-                    LineCounter = lineCounter
+                    LineCounter = lineCounter,
+                    IsTest = isTest
                 });
                 return true;
             }

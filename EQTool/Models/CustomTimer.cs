@@ -10,6 +10,8 @@ namespace EQTool.Models
         public const string CustomerTime = "  Custom Timer";
         public const string ScoutTime = "Scout Charisa Timer";
         public const string Ring8 = "Ring 8 Roll Timer";
+        // Kael faction pull timers pushed from the server: "Next Kael Faction Pull" and "Kael Faction Pull In Progress"
+        public const string FactionPull = "Faction Pull";
 
         public string Name { get; set; }
         public int Roll { get; set; } = -1;

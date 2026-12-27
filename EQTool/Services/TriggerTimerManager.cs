@@ -1,6 +1,7 @@
 using EQTool.Models;
 using EQTool.ViewModels;
 using EQTool.ViewModels.SpellWindow;
+using EQToolShared;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -15,6 +16,10 @@ namespace EQTool.Services
         {
             public Trigger Trigger;
             public TimerViewModel ViewModel;
+
+            // the spell window group the timer was filed under, as requested (the window may adopt
+            // an existing group's casing for the row itself)
+            public string GroupName;
             public DateTime EndTimeUtc;
             public TimeSpan Duration;
             public bool EndingFired;
@@ -82,10 +87,14 @@ namespace EQTool.Services
                 return;
             }
             var name = trigger.Expand(string.IsNullOrWhiteSpace(trigger.Timer.TimerName) ? trigger.TriggerName : trigger.Timer.TimerName);
+            var groupName = GetGroupName(trigger.Expand(trigger.Timer.TargetName));
 
             lock (sync)
             {
-                var existing = activeTimers.FirstOrDefault(a => a.ViewModel != null && string.Equals(a.ViewModel.Name, name, StringComparison.OrdinalIgnoreCase));
+                // the same timer on two targets (one slow per mob) is two timers
+                var existing = activeTimers.FirstOrDefault(a => a.ViewModel != null &&
+                    string.Equals(a.ViewModel.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(a.GroupName, groupName, StringComparison.OrdinalIgnoreCase));
                 switch (trigger.Timer.RestartBehavior)
                 {
                     case TimerRestartBehavior.DoNothing:
@@ -101,11 +110,7 @@ namespace EQTool.Services
                             existing.Duration = duration;
                             existing.EndingFired = false;
                             existing.Values = trigger.CaptureValues();
-                            appDispatcher.DispatchUI(() =>
-                            {
-                                existing.ViewModel.TotalDuration = duration;
-                                existing.ViewModel.TotalRemainingDuration = duration;
-                            });
+                            RestartRow(existing);
                             FireOverlayBar(trigger, name, duration);
                             return;
                         }
@@ -118,7 +123,7 @@ namespace EQTool.Services
                 var vm = new TimerViewModel
                 {
                     PercentLeft = 100,
-                    GroupName = CustomTimer.CustomerTime,
+                    GroupName = groupName,
                     Name = name,
                     TotalDuration = duration,
                     TotalRemainingDuration = duration,
@@ -136,6 +141,7 @@ namespace EQTool.Services
                 {
                     Trigger = trigger,
                     ViewModel = vm,
+                    GroupName = groupName,
                     EndTimeUtc = DateTime.UtcNow.Add(duration),
                     Duration = duration,
                     EndingFired = false,
@@ -144,6 +150,35 @@ namespace EQTool.Services
                 spellWindowViewModel.TryAdd(vm, allowDuplicates: true);
                 FireOverlayBar(trigger, name, duration);
             }
+        }
+
+        // Sets a timer's row back to its full duration. The window drops a row on its own when it
+        // expires or its spell wears off, so the row may need listing again; it may also still be
+        // there, and listed twice it would count down twice as fast.
+        private void RestartRow(ActiveTimer t)
+        {
+            appDispatcher.DispatchUI(() =>
+            {
+                t.ViewModel.TotalDuration = t.Duration;
+                t.ViewModel.TotalRemainingDuration = t.Duration;
+                if (!spellWindowViewModel.SpellList.Contains(t.ViewModel))
+                {
+                    spellWindowViewModel.TryAdd(t.ViewModel, allowDuplicates: true);
+                }
+            });
+        }
+
+        // The spell window group for a timer on the given target, named the way SpellHandlerService
+        // names the group for spells cast on it (an NPC's name gets a leading space) so the timer
+        // shows beside them. No target = the Custom Timer group.
+        private static string GetGroupName(string target)
+        {
+            target = target?.Trim();
+            if (string.IsNullOrEmpty(target))
+            {
+                return CustomTimer.CustomerTime;
+            }
+            return MasterNPCList.NPCs.Contains(target) ? " " + target : target;
         }
 
         // Arms Timer Ending / Timer Ended for a spell trigger using the landed spell's duration.
@@ -322,12 +357,7 @@ namespace EQTool.Services
                             // re-arm a repeating timer
                             t.EndTimeUtc = now.Add(t.Duration);
                             t.EndingFired = false;
-                            appDispatcher.DispatchUI(() =>
-                            {
-                                t.ViewModel.TotalDuration = t.Duration;
-                                t.ViewModel.TotalRemainingDuration = t.Duration;
-                                spellWindowViewModel.TryAdd(t.ViewModel, allowDuplicates: true);
-                            });
+                            RestartRow(t);
                             FireOverlayBar(t.Trigger, t.ViewModel.Name, t.Duration);
                         }
                         else

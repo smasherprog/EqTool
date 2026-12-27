@@ -17,7 +17,7 @@ namespace EQToolApis.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.10")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -153,6 +153,10 @@ namespace EQToolApis.Migrations
 
                     b.HasKey("DiscordUserId");
 
+                    b.HasIndex("ApiToken");
+
+                    b.HasIndex("DiscordId");
+
                     b.ToTable("DiscordUsers");
                 });
 
@@ -175,6 +179,8 @@ namespace EQToolApis.Migrations
                     b.HasKey("EQAuctionPlayerId");
 
                     b.HasIndex("Server");
+
+                    b.HasIndex("Name", "Server");
 
                     b.ToTable("EQAuctionPlayersV2");
                 });
@@ -531,6 +537,8 @@ namespace EQToolApis.Migrations
                         .HasColumnType("nvarchar(24)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Server", "DateCreated", "IpAddress");
 
                     b.ToTable("EqToolExceptions");
                 });

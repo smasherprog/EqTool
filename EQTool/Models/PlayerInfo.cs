@@ -451,28 +451,6 @@ namespace EQTool.Models
             }
         }
 
-        private bool _FTEAudio;
-        public bool FTEAudio
-        {
-            get => _FTEAudio;
-            set
-            {
-                _FTEAudio = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool _FTEOverlay;
-        public bool FTEOverlay
-        {
-            get => _FTEOverlay;
-            set
-            {
-                _FTEOverlay = value;
-                OnPropertyChanged();
-            }
-        }
-
         private bool _AfkAttackedOverlay;
         public bool AfkAttackedOverlay
         {
@@ -491,28 +469,6 @@ namespace EQTool.Models
             set
             {
                 _AfkAttackedAudio = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool _FTETimerAudio;
-        public bool FTETimerAudio
-        {
-            get => _FTETimerAudio;
-            set
-            {
-                _FTETimerAudio = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool _FTETimerOverlay;
-        public bool FTETimerOverlay
-        {
-            get => _FTETimerOverlay;
-            set
-            {
-                _FTETimerOverlay = value;
                 OnPropertyChanged();
             }
         }
@@ -574,51 +530,6 @@ namespace EQTool.Models
             set
             {
                 _ChChainTagOverlay = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool _RootWarningOverlay;
-        public bool RootWarningOverlay
-
-        {
-            get => _RootWarningOverlay;
-            set
-            {
-                _RootWarningOverlay = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool _RootWarningAudio;
-        public bool RootWarningAudio
-        {
-            get => _RootWarningAudio;
-            set
-            {
-                _RootWarningAudio = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool? _ZlandicarAudio;
-        public bool ZlandicarAudio
-        {
-            get => _ZlandicarAudio ?? true;
-            set
-            {
-                _ZlandicarAudio = value;
-                OnPropertyChanged();
-            }
-        }
-
-        private bool? _ZlandicarOverlay;
-        public bool? ZlandicarOverlay
-        {
-            get => _ZlandicarOverlay ?? true;
-            set
-            {
-                _ZlandicarOverlay = value;
                 OnPropertyChanged();
             }
         }

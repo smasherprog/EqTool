@@ -12,11 +12,11 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents; 
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             bool rv = false;
 
-            LoadingPleaseWaitEvent loadingPleaseWaitEvent = Match(line, timestamp, lineCounter);
+            LoadingPleaseWaitEvent loadingPleaseWaitEvent = Match(line, timestamp, lineCounter, isTest);
             if (loadingPleaseWaitEvent != null)
             {
                 logEvents.Handle(loadingPleaseWaitEvent);
@@ -26,7 +26,7 @@ namespace EQTool.Services.Parsing
             return rv;
         }
 
-        public LoadingPleaseWaitEvent Match(string line, DateTime timestamp, int lineCounter)
+        public LoadingPleaseWaitEvent Match(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             LoadingPleaseWaitEvent rv = null;
             if (line == "LOADING, PLEASE WAIT...")
@@ -36,6 +36,7 @@ namespace EQTool.Services.Parsing
                     Line = line,
                     TimeStamp = timestamp,
                     LineCounter = lineCounter,
+                    IsTest = isTest,
                 };
             }
             return rv;

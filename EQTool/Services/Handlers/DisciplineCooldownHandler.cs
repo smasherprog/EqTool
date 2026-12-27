@@ -27,18 +27,20 @@ namespace EQTool.Services.Handlers
         {
             var spellname = "Feign Death";
             spells.AllSpells.TryGetValue(spellname, out var spell);
-            spellWindowViewModel.TryAdd(new TimerViewModel
+            var isNamed = !string.IsNullOrEmpty(discCooldownEvent.DisciplineName);
+            spellWindowViewModel.UpdateYourDisciplineCooldown(new TimerViewModel
             {
                 PercentLeft = 100,
-                GroupName = CustomTimer.CustomerTime,
-                Name = discCooldownEvent.DisciplineName,
+                // your own group is cleared when you change characters
+                GroupName = EQSpells.SpaceYou,
+                Name = isNamed ? $"{discCooldownEvent.DisciplineName} Cooldown" : "Discipline Cooldown",
                 Rect = spell.Rect,
                 Icon = spell.SpellIcon,
                 TotalDuration = TimeSpan.FromSeconds(discCooldownEvent.TotalTimerSeconds),
                 TotalRemainingDuration = TimeSpan.FromSeconds(discCooldownEvent.TotalTimerSeconds),
                 UpdatedDateTime = DateTime.Now,
                 ProgressBarColor = Brushes.DarkSeaGreen
-            });
+            }, isNamed);
         }
     }
 }

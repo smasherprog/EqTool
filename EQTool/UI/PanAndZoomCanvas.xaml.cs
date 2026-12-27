@@ -18,7 +18,7 @@ namespace EQTool.UI
 
         private void TimerMenu_ContextMenuOpening1(object sender, ContextMenuEventArgs e)
         {
-            if (e.Source is MapWidget)
+            if (e.Source is MapWidget || e.Source is MapTombstone)
             {
                 DeleteTimerMenuItem.Visibility = Visibility.Visible;
             }

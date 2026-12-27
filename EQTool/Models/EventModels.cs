@@ -1,5 +1,6 @@
 using EQToolShared;
 using EQToolShared.Enums;
+using EQToolShared.HubModels;
 using EQToolShared.Map;
 using System;
 using System.Collections.Generic;
@@ -12,17 +13,14 @@ namespace EQTool.Models
         public DateTime TimeStamp { get; set; }
         public string Line { get; set; }
         public int LineCounter { get; set; }
+        // True when the line came from one of the settings window's Test buttons. It never happened in
+        // the game, so don't tell the server or other players about it, or remember it to tell them
+        // later. Required, so that no parser can forget to pass it on.
+        public required bool IsTest { get; set; }
     }
 
     public class ExpGainedEvent : BaseLogParseEvent
     {
-        public ExpGainedEvent() { }
-        public ExpGainedEvent(DateTime timestamp, string line, int lineCounter)
-        {
-            TimeStamp = timestamp;
-            Line = line;
-            LineCounter = lineCounter;
-        }
     }
 
     public enum FactionStatus
@@ -55,11 +53,6 @@ namespace EQTool.Models
     public class RingWarEvent : BaseLogParseEvent
     {
     }
-    public class FTEEvent : BaseLogParseEvent
-    {
-        public string NPCName { get; set; }
-        public string FTEPerson { get; set; }
-    }
     public class DamageEvent : BaseLogParseEvent
     {
         public string TargetName { get; set; }
@@ -87,6 +80,23 @@ namespace EQTool.Models
         public string Victim { get; set; }
 
         public string Killer { get; set; }
+    }
+
+    public class YouResurrectedEvent : BaseLogParseEvent
+    {
+    }
+
+    // Raised to send a tombstone to the other EQTool users in its zone, or, with Removed, to clear it from their maps.
+    public class TombstoneShareEvent
+    {
+        public SignalrTombstone Tombstone { get; set; }
+        public bool Removed { get; set; }
+    }
+
+    public class TombstoneReceivedRemoteEvent
+    {
+        public SignalrTombstone Tombstone { get; set; }
+        public bool Removed { get; set; }
     }
 
     public class WhoPlayerEvent : BaseLogParseEvent
@@ -120,6 +130,7 @@ namespace EQTool.Models
     public class DisciplineCooldownEvent : BaseLogParseEvent
     {
         public int TotalTimerSeconds { get; set; }
+        // empty when the message doesn't say which discipline ("You can use a new discipline in ...")
         public string DisciplineName { get; set; }
     }
 

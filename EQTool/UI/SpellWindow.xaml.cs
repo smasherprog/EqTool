@@ -84,6 +84,7 @@ namespace EQTool.UI
                 Line = "Triggered from spells UI",
                 LineCounter = -1,
                 TimeStamp = DateTime.Now,
+                IsTest = false,
                 Victim = "Zone Death Timer"
             }, true);
         }

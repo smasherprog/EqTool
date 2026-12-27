@@ -47,9 +47,10 @@ namespace EQToolShared.Discord
             public AuctionType AuctionType { get; set; } = Enums.AuctionType.WTS;
         }
 
-        private bool isPricing(string input, int i)
+        // "k" and "p" only belong to a price after its digits: before them, they start the next item's name
+        private bool isPricing(string input, int i, bool founddigit)
         {
-            return input[i] == '.' || char.ToLower(input[i]) == 'k' || char.ToLower(input[i]) == 'p' || char.ToLower(input[i]) == ' ' || char.IsDigit(input[i]);
+            return input[i] == '.' || input[i] == ' ' || char.IsDigit(input[i]) || (founddigit && (char.ToLower(input[i]) == 'k' || char.ToLower(input[i]) == 'p'));
         }
 
         private readonly List<string> IgnoreItemsList = new List<string>(){
@@ -99,7 +100,7 @@ namespace EQToolShared.Discord
                         itembreakindex = i;
                         break;
                     }
-                    else if (isPricing(input, i))
+                    else if (isPricing(input, i, pricestartindex != -1))
                     {
                         itembreakindex = i;
                         continue;
@@ -182,6 +183,20 @@ namespace EQToolShared.Discord
             };
         }
 
+        // the bracketed parts of item names, such as "Azia" in "Words of Acquisition (Azia)"
+        private static readonly HashSet<string> ItemNameBrackets = new HashSet<string>(
+            MasterItemList.ItemsFastLoop.Select(a => Regex.Match(a, @"\(([^\)]*)\)")).Where(a => a.Success).Select(a => a.Groups[1].Value),
+            StringComparer.OrdinalIgnoreCase);
+
+        // Whether the text of a bracket is only a remark, "got 2" or "price firm", and not part of an
+        // item's name, a price ("4k", "1.3", "500"), a "WTS" or "WTB", or an item for sale.
+        private static bool IsNote(string text)
+        {
+            return !ItemNameBrackets.Contains(text.Trim()) &&
+                !Regex.IsMatch(text, @"\d\s*(k|pp?)\b|\d\.\d|\d{3}|wt[sb]", RegexOptions.IgnoreCase) &&
+                !MasterItemList.ItemsFastLoop.Any(a => text.IndexOf(a, StringComparison.OrdinalIgnoreCase) != -1);
+        }
+
         private string Trim(string input)
         {
             var begintrim = -1;
@@ -227,9 +242,9 @@ namespace EQToolShared.Discord
             pattern = @"\d+x";
             input = Regex.Replace(input, pattern, string.Empty);
 
-            //replace all instances of (got 2)    or    (got a few) 
-            pattern = @"\((?!Azia|Beza)[^\)]*\)";
-            _ = Regex.Replace(input, pattern, string.Empty);
+            //replace all instances of (got 2)    or    (got a few), which hide a price that comes after them
+            pattern = @"\(([^\)]*)\)";
+            input = Regex.Replace(input, pattern, a => IsNote(a.Groups[1].Value) ? " " : a.Value);
 
             //replace all instances of x 4     or   x 7
             pattern = @" x \d+";

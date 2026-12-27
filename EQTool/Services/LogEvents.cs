@@ -23,12 +23,6 @@ namespace EQTool.Services
             CampEvent?.Invoke(this, e);
         }
 
-        public event EventHandler<FTEEvent> FTEEvent;
-        public void Handle(FTEEvent e)
-        {
-            FTEEvent?.Invoke(this, e);
-        }
-
         public event EventHandler<DamageEvent> DamageEvent;
         public void Handle(DamageEvent e)
         {
@@ -51,6 +45,24 @@ namespace EQTool.Services
         public void Handle(ConfirmedDeathEvent e)
         {
             ConfirmedDeathEvent?.Invoke(this, e);
+        }
+
+        public event EventHandler<YouResurrectedEvent> YouResurrectedEvent;
+        public void Handle(YouResurrectedEvent e)
+        {
+            YouResurrectedEvent?.Invoke(this, e);
+        }
+
+        public event EventHandler<TombstoneShareEvent> TombstoneShareEvent;
+        public void Handle(TombstoneShareEvent e)
+        {
+            TombstoneShareEvent?.Invoke(this, e);
+        }
+
+        public event EventHandler<TombstoneReceivedRemoteEvent> TombstoneReceivedRemoteEvent;
+        public void Handle(TombstoneReceivedRemoteEvent e)
+        {
+            TombstoneReceivedRemoteEvent?.Invoke(this, e);
         }
 
         public event EventHandler<CommsEvent> CommsEvent;

@@ -12,7 +12,7 @@ namespace EQTool.Services.Parsing
             this.logEvents = logEvents;
         }
 
-        public bool Handle(string line, DateTime timestamp, int lineCounter)
+        public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
         {
             if (line == "Your hand begins to glow.")
             {
@@ -21,7 +21,7 @@ namespace EQTool.Services.Parsing
             var m = Parse(line);
             if (!string.IsNullOrWhiteSpace(m))
             {
-                logEvents.Handle(new YourItemBeginsToGlow { ItemName = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter });
+                logEvents.Handle(new YourItemBeginsToGlow { ItemName = m, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest });
                 return true;
             }
             return false;

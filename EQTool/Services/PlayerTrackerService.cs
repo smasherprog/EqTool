@@ -20,18 +20,18 @@ namespace EQTool.Services
         private readonly IAppDispatcher appDispatcher;
 
         private readonly Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player> AllPlayers = new Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player>(StringComparer.InvariantCultureIgnoreCase);
-        private readonly Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player> PlayersInZones = new Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player>(StringComparer.InvariantCultureIgnoreCase);
         private readonly Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player> DirtyPlayers = new Dictionary<string, EQToolShared.APIModels.PlayerControllerModels.Player>(StringComparer.InvariantCultureIgnoreCase);
-        private string CurrentZone;
         private readonly System.Timers.Timer UITimer;
         private readonly object ContainerLock = new object();
 
+        // Uploads run one after the other, so one that has to be sent again can't undo a newer one.
+        internal Task uploads = Task.CompletedTask;
+        internal const int MaxUploadAttempts = 10;
+        internal TimeSpan UploadRetryDelay = TimeSpan.FromSeconds(20);
+
         public PlayerTrackerService(IAppDispatcher appDispatcher, LogEvents logEvents, ActivePlayer activePlayer, PigParseApi pigParseApi, LoggingService loggingService, SpellWindowViewModel spellWindowViewModel)
         {
-            CurrentZone = activePlayer.Player?.Zone;
             this.logEvents = logEvents;
-            this.logEvents.YouZonedEvent += LogParser_PlayerZonedEvent;
-            this.logEvents.AfterPlayerChangedEvent += LogEvents_AfterPayerChangedEvent;
             this.logEvents.WhoPlayerEvent += LogParser_WhoPlayerEvent;
             UITimer = new System.Timers.Timer(20000);// every 20 seconds
             UITimer.Elapsed += UITimer_Elapsed;
@@ -41,11 +41,6 @@ namespace EQTool.Services
             this.loggingService = loggingService;
             this.spellWindowViewModel = spellWindowViewModel;
             this.appDispatcher = appDispatcher;
-        }
-
-        private void LogEvents_AfterPayerChangedEvent(object sender, AfterPlayerChangedEvent e)
-        {
-            CurrentZone = activePlayer.Player?.Zone;
         }
 
         public bool IsPlayer(string name)
@@ -77,9 +72,8 @@ namespace EQTool.Services
             }
         }
 
-        private void UITimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
+        internal void UITimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
         {
-            var playerstosync = new List<EQToolShared.APIModels.PlayerControllerModels.Player>();
             if (activePlayer.Player?.Server == null)
             {
                 return;
@@ -89,17 +83,12 @@ namespace EQTool.Services
 
             lock (ContainerLock)
             {
-                playerstosync = DirtyPlayers.Values.ToList();
-                DirtyPlayers.Clear();
+                if (DirtyPlayers.Any())
+                {
+                    uploads = UploadAfter(uploads, DirtyPlayers.Values.ToList(), activePlayer.Player.Server.Value);
+                    DirtyPlayers.Clear();
+                }
                 playerswithoutclasses = AllPlayers.Values.Where(a => !a.PlayerClass.HasValue).ToList();
-            }
-            try
-            {
-                pigParseApi.SendPlayerData(playerstosync, activePlayer.Player.Server.Value);
-            }
-            catch (Exception ex)
-            {
-                loggingService.Log(ex.ToString(), EventType.Error, activePlayer?.Player?.Server);
             }
             try
             {
@@ -169,8 +158,34 @@ namespace EQTool.Services
             });
         }
 
+        private async Task UploadAfter(Task previous, List<EQToolShared.APIModels.PlayerControllerModels.Player> players, Servers server)
+        {
+            await previous;
+            for (var attempt = 0; attempt < MaxUploadAttempts; attempt++)
+            {
+                if (await Task.Run(() => pigParseApi.SendPlayerData(players, server)))
+                {
+                    return;
+                }
+                await Task.Delay(UploadRetryDelay);
+            }
+        }
+
+        // The latest /who wins, but what it leaves out (an anonymous player's level and class) stays known.
+        private static void Merge(EQToolShared.APIModels.PlayerControllerModels.Player known, EQToolShared.APIModels.PlayerControllerModels.Player seen)
+        {
+            known.Level = seen.Level ?? known.Level;
+            known.GuildName = string.IsNullOrWhiteSpace(seen.GuildName) ? known.GuildName : seen.GuildName;
+            known.PlayerClass = seen.PlayerClass ?? known.PlayerClass;
+        }
+
         private void LogParser_WhoPlayerEvent(object sender, WhoPlayerEvent e)
         {
+            if (e.IsTest)
+            {
+                return;
+            }
+
             if (activePlayer.Player != null && e.PlayerInfo.Name == activePlayer.Player.Name && !string.IsNullOrWhiteSpace(e.PlayerInfo.GuildName))
             {
                 activePlayer.Player.GuildName = e.PlayerInfo.GuildName;
@@ -186,20 +201,25 @@ namespace EQTool.Services
                         (playerinfo.PlayerClass != e.PlayerInfo.PlayerClass && e.PlayerInfo.PlayerClass.HasValue)
                         )
                     {
-                        if (!DirtyPlayers.ContainsKey(e.PlayerInfo.Name))
+                        if (DirtyPlayers.TryGetValue(e.PlayerInfo.Name, out var waiting))
+                        {
+                            Merge(waiting, e.PlayerInfo);
+                        }
+                        else
                         {
                             Debug.WriteLine($"DirtyPlayer Add {e.PlayerInfo.Name}");
                             DirtyPlayers[e.PlayerInfo.Name] = e.PlayerInfo;
                         }
                     }
-                    playerinfo.Level = playerinfo.Level ?? e.PlayerInfo.Level;
-                    playerinfo.GuildName = playerinfo.GuildName ?? e.PlayerInfo.GuildName;
-                    playerinfo.PlayerClass = playerinfo.PlayerClass ?? e.PlayerInfo.PlayerClass;
+                    Merge(playerinfo, e.PlayerInfo);
                     Debug.WriteLine($"Updating {playerinfo.Name} {playerinfo.Level} {playerinfo.GuildName} {playerinfo.PlayerClass}");
                 }
                 else
                 {
-                    AllPlayers.Add(e.PlayerInfo.Name, e.PlayerInfo);
+                    // a copy, as an upload reads e.PlayerInfo later without the lock
+                    var known = new EQToolShared.APIModels.PlayerControllerModels.Player { Name = e.PlayerInfo.Name };
+                    Merge(known, e.PlayerInfo);
+                    AllPlayers.Add(e.PlayerInfo.Name, known);
                     if (!DirtyPlayers.ContainsKey(e.PlayerInfo.Name))
                     {
                         DirtyPlayers[e.PlayerInfo.Name] = e.PlayerInfo;
@@ -207,26 +227,8 @@ namespace EQTool.Services
                     }
                     Debug.WriteLine($"Adding {e.PlayerInfo.Name} {e.PlayerInfo.Level} {e.PlayerInfo.GuildName} {e.PlayerInfo.PlayerClass}");
                 }
-
-                if (!PlayersInZones.ContainsKey(e.PlayerInfo.Name))
-                {
-                    PlayersInZones[e.PlayerInfo.Name] = e.PlayerInfo;
-                }
             }
 
-        }
-
-        private void LogParser_PlayerZonedEvent(object sender, YouZonedEvent e)
-        {
-            lock (ContainerLock)
-            {
-                if (CurrentZone != activePlayer.Player?.Zone)
-                {
-                    CurrentZone = activePlayer.Player?.Zone;
-                    Debug.WriteLine("Clearing zone Players");
-                    PlayersInZones.Clear();
-                }
-            }
         }
     }
 }

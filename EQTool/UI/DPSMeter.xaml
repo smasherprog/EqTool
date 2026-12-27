@@ -59,7 +59,7 @@
                     <ColumnDefinition Width="70" />
                 </Grid.ColumnDefinitions>
                 <TextBlock HorizontalAlignment="Left" Grid.Column="0" FontWeight="Bold" Text="Source" ToolTip="The NPC/PC who is Dealing the damage" />
-                <TextBlock HorizontalAlignment="Left" Grid.Column="1" FontWeight="Bold" Text="DPS" ToolTip="Total DPS!" />
+                <TextBlock HorizontalAlignment="Left" Grid.Column="1" FontWeight="Bold" Text="DPS" ToolTip="Fights: damage per second from first hit to last hit. Best and session rows: your best 12 second burst." />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="Biggest" ToolTip="Biggest single hit!" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="3" FontWeight="Bold" Text="DMG" ToolTip="Total Damage done!" />
             </Grid>
@@ -72,7 +72,7 @@
                 </Grid.ColumnDefinitions>
 
                 <TextBlock HorizontalAlignment="Left" Grid.Column="0" FontWeight="Bold" Text="Your All time Best" ToolTip="Your All time Best" />
-                <TextBlock HorizontalAlignment="Left" Grid.Column="1" FontWeight="Bold" Text="{Binding ActivePlayer.Player.BestPlayerDamage.HighestDPS}" ToolTip="Total DPS!" />
+                <TextBlock HorizontalAlignment="Left" Grid.Column="1" FontWeight="Bold" Text="{Binding ActivePlayer.Player.BestPlayerDamage.HighestDPS}" ToolTip="Your best 12 second burst of DPS" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="{Binding ActivePlayer.Player.BestPlayerDamage.HighestHit}" ToolTip="Biggest single hit!" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="3" FontWeight="Bold" Text="{Binding ActivePlayer.Player.BestPlayerDamage.TargetTotalDamage}" ToolTip="Total Damage done!" />
             </Grid>
@@ -88,7 +88,7 @@
                 <Button Grid.Column="1" Margin="1" FontSize="7" Width="14" Height="14" Padding="0" Click="RemoveLastSession" ToolTip="Remove Last session" >
                     <Image Source="pack://application:,,,/Images/trash.png"/>
                 </Button>
-                <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="{Binding SessionPlayerDamage.LastSessionPlayerDamage.HighestDPS}" ToolTip="Total DPS!" />
+                <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="{Binding SessionPlayerDamage.LastSessionPlayerDamage.HighestDPS}" ToolTip="Your best 12 second burst of DPS" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="3" FontWeight="Bold" Text="{Binding SessionPlayerDamage.LastSessionPlayerDamage.HighestHit}" ToolTip="Biggest single hit!" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="4" FontWeight="Bold" Text="{Binding SessionPlayerDamage.LastSessionPlayerDamage.TargetTotalDamage}" ToolTip="Total Damage done!" />
             </Grid>
@@ -104,7 +104,7 @@
                 <Button Grid.Column="1" Margin="1" FontSize="7" Width="14" Height="14" Padding="0" Click="MoveCurrentToLastSession" ToolTip="Move current session data to Last" >
                     <Image Source="pack://application:,,,/Images/trash.png"/>
                 </Button>
-                <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="{Binding SessionPlayerDamage.CurrentSessionPlayerDamage.HighestDPS}" ToolTip="Total DPS!" />
+                <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="{Binding SessionPlayerDamage.CurrentSessionPlayerDamage.HighestDPS}" ToolTip="Your best 12 second burst of DPS" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="3" FontWeight="Bold" Text="{Binding SessionPlayerDamage.CurrentSessionPlayerDamage.HighestHit}" ToolTip="Biggest single hit!" />
                 <TextBlock HorizontalAlignment="Left" Grid.Column="4" FontWeight="Bold" Text="{Binding SessionPlayerDamage.CurrentSessionPlayerDamage.TargetTotalDamage}" ToolTip="Total Damage done!" />
             </Grid>
@@ -120,7 +120,7 @@
                             </Grid.ColumnDefinitions>
                             <ProgressBar Grid.Column="0" Grid.ColumnSpan="7" Value="{Binding PercentOfTotalDamage}"  Maximum="100"  Foreground="{Binding ProgressBarColor}"  />
                             <TextBlock HorizontalAlignment="Stretch" Margin="10,0,0,0" Grid.Column="0" FontWeight="Bold" Text="{Binding SourceName_and_Info}" ToolTip="The NPC/PC who is Dealing the damage" />
-                            <TextBlock HorizontalAlignment="Left" Grid.Column="1" FontWeight="Bold" Text="{Binding TotalDPS}" ToolTip="Total DPS!" />
+                            <TextBlock HorizontalAlignment="Left" Grid.Column="1" FontWeight="Bold" Text="{Binding TotalDPS}" ToolTip="Damage per second in this fight, from first hit to last hit" />
                             <TextBlock HorizontalAlignment="Left" Grid.Column="2" FontWeight="Bold" Text="{Binding HighestHit}" ToolTip="Biggest single hit!" />
                             <TextBlock HorizontalAlignment="Left" Grid.Column="3" FontWeight="Bold" Text="{Binding TotalDamage}" ToolTip="Total Damage done!" />
                         </Grid>

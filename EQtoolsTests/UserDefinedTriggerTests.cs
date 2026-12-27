@@ -1,10 +1,13 @@
 using Autofac;
 using EQTool.Models;
 using EQTool.Services;
+using EQTool.ViewModels;
+using EQTool.ViewModels.SpellWindow;
 using EQtoolsTests.Fakes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace EQtoolsTests
 {
@@ -218,6 +221,35 @@ namespace EQtoolsTests
             timers.Tick(DateTime.UtcNow.AddHours(3));
 
             CollectionAssert.Contains(spoken, "wore off");
+        }
+
+        // The spell window drops an expired row on its own once-a-second update, so a repeat can come
+        // just after the old row is gone (60 updates) or just before (59).
+        [TestMethod]
+        [DataRow(60)]
+        [DataRow(59)]
+        public void RepeatingTimerCountsDownAtNormalSpeedAfterRepeating(int updatesBeforeRepeat)
+        {
+            var timers = container.Resolve<TriggerTimerManager>();
+            var spellWindow = container.Resolve<SpellWindowViewModel>();
+            timers.HandleTimerMatch(new Trigger
+            {
+                TriggerName = "Repeater",
+                Timer = new TriggerTimer { TimerType = TimerType.RepeatingTimer, Minutes = 1 }
+            });
+            for (var i = 0; i < updatesBeforeRepeat; i++)
+            {
+                spellWindow.UpdateSpells(1000);
+            }
+
+            timers.Tick(DateTime.UtcNow.AddSeconds(61));
+            for (var i = 0; i < 10; i++)
+            {
+                spellWindow.UpdateSpells(1000);
+            }
+
+            var row = spellWindow.SpellList.OfType<TimerViewModel>().Single(a => a.Name == "Repeater");
+            Assert.AreEqual(50, row.TotalRemainingDuration.TotalSeconds);
         }
 
         [TestMethod]

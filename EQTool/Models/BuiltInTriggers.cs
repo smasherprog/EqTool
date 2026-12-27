@@ -7,6 +7,9 @@ namespace EQTool.Models
     {
         public const string CategoryName = "Built In";
 
+        // Each definition's TriggerEnabled is its default: what a new user, a Reset to Default, or
+        // a newly shipped built-in starts with (see EQToolSettingsLoad.SyncBuiltInTriggers). Every
+        // built-in is enabled by default except Backstabber and Exp Timer.
         public static List<Trigger> All()
         {
             var list = new List<Trigger>
@@ -15,6 +18,7 @@ namespace EQTool.Models
                 CreateLevitateFading(),
                 CreateInvisFading(),
                 CreateFailedFeign(),
+                CreateTauntSuccess(),
                 CreateGroupInvite(),
                 CreateNpcGating(),
                 CreateCharmBreak(),
@@ -25,20 +29,27 @@ namespace EQTool.Models
                 CreateAvatarOfWarLockout(),
                 CreateVPHoskarResto(),
                 CreateDragonRoar(),
+                CreateRootBreak(), // before Spell Worn Off, which matches the same lines
                 CreateSpellWornOff(),
                 CreateEnteredZone(),
                 CreateDrowning(),
+                CreateFTENotice(),
                 CreateFTE97Rule(),
                 CreateFTE97RuleGreen(),
                 CreateFTE96RuleGreen(),
                 CreateFTELodizalRule(),
+                CreateShamanSlow(),
+                CreateEnchanterSlow(),
+                CreateTash(),
+                CreateMalo(),
+                CreateMalosini(),
 
                 // Spell/combat feedback triggers ported from the old hardcoded trigger list.
                 // These only show overlay text (no audio) but keep their original audio text so
                 // the user can switch audio on if they want it.
                 BuildLegacy("builtin:spell-interrupted", "Spell Interrupted", "^Your spell is interrupted.", "Spell Interrupted", "Interrupted", "Combat"),
                 BuildLegacy("builtin:spell-fizzle", "Spell Fizzle", "^Your spell fizzles!", "Spell Fizzles", "Fizzle", "Combat"),
-                BuildLegacy("builtin:backstabber", "Backstabber", "^{backstabber} backstabs {target} for {damage} points of damage.", "{backstabber} backstabs {target} for {damage}", "Backstabber", "Combat"),
+                BuildLegacy("builtin:backstabber", "Backstabber", "^{backstabber} backstabs {target} for {damage} points of damage.", "{backstabber} backstabs {target} for {damage}", "Backstabber", "Combat", enabled: false),
                 BuildLegacy("builtin:healed-you", "Healed you", "^{healer} has healed you for {damage} points of damage.", "{healer} healed you for {damage}.", "{healer} healed you for {damage}", "Combat"),
                 BuildLegacy("builtin:corpse-need-consent", "Corpse Need Consent", "^You do not have consent to summon that corpse", "Need Consent", "Need Consent", "Utility"),
                 BuildLegacy("builtin:corpse-out-of-range", "Corpse Out of Range", "^The corpse is too far away to summon", "Corpse OOR", "Corpse out of range", "Utility"),
@@ -182,6 +193,114 @@ namespace EQTool.Models
             };
         }
 
+        // A shaman slow call (see BuildDebuffCall for whose and where) -> a 6 minute Turgur's
+        // Insects timer filed under the slowed mob in the spell window. Callers word it many ways:
+        //   "SHM SLOW -- a fiery watcher"          "GL -- SHM SLOW -- a fiery watcher Ya, I said it!"
+        //   "LA SHAMAN SLOWED > > a fiery watcher" "LA -- Shaman slowed < A Sky Defender >"
+        //   "LA SHM SLOW >> a fiery watcher"       "GL -- Shammy Slowed -- << a fiery watcher >>"
+        //   "Shaman SLOWED A Sky Defender"
+        public const string ShamanSlowBuiltInId = "builtin:shaman-slow";
+        public static Trigger CreateShamanSlow()
+        {
+            const string shaman = "(?:shaman|shammy|shm)";
+            return BuildDebuffCall(ShamanSlowBuiltInId, "Shaman Slow", shaman + SlowOrSlowed, shaman + @"\s+slowed", "Turgur's Insects", TimeSpan.FromMinutes(6));
+        }
+
+        // The enchanter counterpart: "ENC SLOW -- an ancient sentry", "ENCH SLOW -- The Final
+        // Arbiter", "ENC SLOWED - Vulak`Aerr", "Vulak`Aerr ENC SLOWED" -> a 3 minute Forlorn Deeds timer.
+        public const string EnchanterSlowBuiltInId = "builtin:enchanter-slow";
+        public static Trigger CreateEnchanterSlow()
+        {
+            const string enchanter = "(?:enchanter|chanter|ench|enc)";
+            return BuildDebuffCall(EnchanterSlowBuiltInId, "Enchanter Slow", enchanter + SlowOrSlowed, enchanter + @"\s+slowed", "Forlorn Deeds", TimeSpan.FromMinutes(3));
+        }
+
+        // "TASH -- a fiery watcher", "<TASH> a glimmering drake", "TASH -- a lava dancer --",
+        // "Wind of Tash -- Vulak`Aerr", "Master of the Guard Tashed -- " -> a 13 minute Tashanian timer.
+        public const string TashBuiltInId = "builtin:tash";
+        public static Trigger CreateTash()
+        {
+            return BuildDebuffCall(TashBuiltInId, "Tash", "(?:tashed|tash(?:anian|ani)?" + NeedsSeparator + ")", "tashed", "Tashanian", TimeSpan.FromMinutes(13));
+        }
+
+        // "MALO -- a fiery watcher", "<MALO> Vulak`Aerr", "GL -- Malo on < Vulak`Aerr >",
+        // "Malo'd > a cerulean sky gazer <", "GL -- Maloed (-45 resists) -- << Lord Feshlak >>"
+        // -> a 13 minute Malo timer. Malosini calls are their own trigger (below).
+        public const string MaloBuiltInId = "builtin:malo";
+        public static Trigger CreateMalo()
+        {
+            return BuildDebuffCall(MaloBuiltInId, "Malo", @"(?:malo(?:ed|'d)|malo(?:\s+on)?" + NeedsSeparator + ")", "malo(?:ed|'d)", "Malo", TimeSpan.FromMinutes(13));
+        }
+
+        // "MALOSINI -- Vaniki", "Malosini -- Zlandicar", "SINI -- The Final Arbiter" -> a 20:30
+        // Malosini timer.
+        public const string MalosiniBuiltInId = "builtin:malosini";
+        public static Trigger CreateMalosini()
+        {
+            return BuildDebuffCall(MalosiniBuiltInId, "Malosini", "(?:(?:malo)?sini(?:ed|'d)|(?:malo)?sini" + NeedsSeparator + ")", "(?:malo)?sini(?:ed|'d)", "Malosini", new TimeSpan(0, 20, 30));
+        }
+
+        // A bare verb ("SLOW", "TASH") needs a separator (--, >, <) before the mob, so requests like
+        // "SHAMAN SLOW WHEN ABLE", "SHM slow plz" or "need TASH??" don't fire. A past tense one
+        // ("SLOWED", "Tashed") doesn't.
+        private const string NeedsSeparator = @"(?=\s*[-<>:|=~])";
+        private const string SlowOrSlowed = @"\s+(?:slowed|slow" + NeedsSeparator + ")";
+
+        // A debuff call: another player's in ooc, a shout or guild chat, or yours in ooc or a shout.
+        // "<verb> <separator> <mob> <anything after>" or "<mob> <past verb>". The separator may hold
+        // a note in brackets ("Maloed (-45 resists) --"). The mob ends at a closing bracket, a spaced
+        // dash, a ';', or Cannitruck's " Ya, I said it!". Shows and says "<name> on <mob>" and starts
+        // a timer for the spell filed under the mob in the spell window. Left out:
+        //   - a call naming the caller ("Cannitruck: MALO -- Cannitruck") or you: a macro fired with
+        //     no target.
+        //   - a "<mob> <past verb>" that is really a sentence ("hansum is malo'd").
+        //   - a name a macro cut short, which ends in two quotes with no space before them ("TASH -
+        //     Lord Feshla''"), rather than file a timer under a wrong name. A mob quoted inside the
+        //     call ("'TASH - 'an elder onyx drake ''") is fine.
+        private static Trigger BuildDebuffCall(string builtInId, string name, string verb, string pastVerb, string spell, TimeSpan duration)
+        {
+            var minutes = (int)duration.TotalMinutes;
+            var durationText = duration.Seconds == 0 ? $"{minutes} minute" : $"{minutes}:{duration.Seconds:00}";
+            // "You" calls have no caster group, so the caster check passes and {c} (you) covers them
+            var verbThenMob = @"(?:.*?\W)?" + verb + @"(?:[\s\-<>:|=~']|\([^)]*\))+(?!(?:it|this|that|them|now)\b)(?!\k<caster>[^\w`]*$)(?!{c}[^\w`]*$)(?<target>[\w`][^'<>;]*?)(?:\s*[<>;][^']*|\s+-[^']*|\s+Ya, I said it!)?";
+            var mobThenVerb = @"(?<target>[\w`][\w` ]*?)(?<!\b(?:is|was|are|got|get|been|be|its|it|now|just|already))\s+" + pastVerb + @"[\s\-<>:|=~]*";
+            return new Trigger
+            {
+                IsBuiltIn = true,
+                BuiltInId = builtInId,
+                BuiltInFolder = "Utility",
+                TriggerEnabled = true,
+                TriggerId = Guid.NewGuid(),
+                TriggerName = name,
+                // names are at least 4 letters; asking for 2 keeps the editor's Test sample caster
+                // ("aa") from also being its mob ("a"), which the caller check above would refuse
+                SearchText = @"^(?:(?<caster>[\w`]{2,}) (?:says out of character|shouts|tells the guild)|You (?:say out of character|shout)), '(?:" + verbThenMob + "|" + mobThenVerb + @")(?:\s*'|\s+'')\s*$",
+                UseRegex = true,
+                Category = CategoryName,
+                Comments = $"{durationText} {spell} timer on the mob named in a {name.ToLowerInvariant()} call: another player's in ooc, a shout or guild chat, or yours in ooc or a shout.",
+                Basic = new TriggerOutput
+                {
+                    DisplayTextEnabled = true,
+                    DisplayText = name + " on {target}",
+                    DisplayTextColor = "Red",
+                    AudioType = TriggerAudioType.TextToSpeech,
+                    TtsText = name + " on {target}"
+                },
+                Timer = new TriggerTimer
+                {
+                    TimerType = TimerType.CountDown,
+                    TimerName = spell,
+                    TargetName = "{target}",
+                    Minutes = minutes,
+                    Seconds = duration.Seconds,
+                    // a re-call (or a second caster calling the same mob) refreshes that mob's timer
+                    RestartBehavior = TimerRestartBehavior.RestartTimer,
+                    BarColor = "Red",
+                    IconName = spell
+                }
+            };
+        }
+
         public static Trigger CreateResist()
         {
             return new Trigger
@@ -189,7 +308,7 @@ namespace EQTool.Models
                 IsBuiltIn = true,
                 BuiltInId = "builtin:resist",
                 BuiltInFolder = "Combat",
-                TriggerEnabled = false,
+                TriggerEnabled = true,
                 TriggerId = Guid.NewGuid(),
                 TriggerName = "Resist",
                 SearchText = @"^(?:You resist the|Your target resisted the) (?<spell>.+) spell[!.]",
@@ -237,8 +356,7 @@ namespace EQTool.Models
         // Restoration. Fires on the Diseased Cloud cast (on you or others) or a resist of it,
         // but only while in Veeshan's Peak. Shows an 8s "Word Of Resto" countdown, then alerts
         // "Resto Now" when it ends. Ported from the old DiseasedCloudHandler. Lives under the
-        // Built In > Encounters > VP folder, and is auto-enabled for users on startup
-        // (see EQToolSettingsLoad.EnableVPHoskarRestoTriggerIfMissing).
+        // Built In > Encounters > VP folder.
         public const string VPHoskarRestoBuiltInId = "builtin:vp-hoskar-resto";
         public static Trigger CreateVPHoskarResto()
         {
@@ -247,7 +365,7 @@ namespace EQTool.Models
                 IsBuiltIn = true,
                 BuiltInId = VPHoskarRestoBuiltInId,
                 BuiltInFolder = "Encounters/VP",
-                TriggerEnabled = false,
+                TriggerEnabled = true,
                 TriggerId = Guid.NewGuid(),
                 TriggerName = "Hoskar Resto",
                 // Diseased Cloud cast on you ("Your body begins to rot.") or others
@@ -283,9 +401,8 @@ namespace EQTool.Models
 
         // Zlandicar (Dragon Necropolis) casts Dragon Roar -> 36s fear timer. Fires on the fear
         // message ("You flee in terror.") or a resist of it, only while in necropolis. Ported from
-        // the old ZlandicarHandler. Lives in the Built In root (not the DN folder) since Dragon Roar
-        // is a general dragon mechanic. Auto-enabled for users on startup
-        // (see EQToolSettingsLoad.EnableDragonRoarTriggerIfMissing).
+        // the old ZlandicarHandler. Lives in the top-level Encounters folder (not the DN folder)
+        // since Dragon Roar is a general dragon mechanic.
         public const string DragonRoarBuiltInId = "builtin:dragon-roar";
         public static Trigger CreateDragonRoar()
         {
@@ -313,26 +430,57 @@ namespace EQTool.Models
             };
         }
 
-        // The FTE %-rule timers, ported from the old FTEHandler (which still handles the FTE
-        // overlay/audio announcement itself). An "<npc> engages <player>!" shout on a rule mob
+        // "<npc> engages <player>!" -> "<player> FTE <npc>", and "<npc> engages <player> of <Guild Name>!"
+        // -> "<player> <Guild Name> FTE <npc>", for any mob.
+        public const string FTENoticeBuiltInId = "builtin:fte-notice";
+        public static Trigger CreateFTENotice()
+        {
+            return new Trigger
+            {
+                IsBuiltIn = true,
+                BuiltInId = FTENoticeBuiltInId,
+                BuiltInFolder = "Encounters",
+                PassesLineOn = true,
+                TriggerEnabled = true,
+                TriggerId = Guid.NewGuid(),
+                TriggerName = "FTE Notice",
+                // the npc is matched lazily so it ends at the first " engages "; the guild keeps its
+                // leading space and brackets, so the text has no gap when there isn't one
+                SearchText = @"^(?<npc>.+?) engages (?<player>[^\s<>!]+)(?: of(?<guild> <[^<>]+>))?!$",
+                UseRegex = true,
+                Category = CategoryName,
+                Comments = "Shows who got FTE on any mob, with their guild if they have one.",
+                Basic = new TriggerOutput
+                {
+                    DisplayTextEnabled = true,
+                    DisplayText = "{player}{guild} FTE {npc}",
+                    DisplayTextColor = "Gold",
+                    AudioType = TriggerAudioType.TextToSpeech,
+                    TtsText = "{player} F T E {npc}"
+                }
+            };
+        }
+
+        // The FTE %-rule timers. An "<npc> engages <player>!" shout on a rule mob
         // starts a countdown approximating that server's engage rule. They live in the top-level
-        // Encounters folder, so they are seeded ENABLED for everyone (see
-        // EQToolSettingsLoad.SyncBuiltInTriggers). The 96%/97% split for Dozekar and Yelinak is
+        // Encounters folder. The 96%/97% split for Dozekar and Yelinak is
         // server-dependent, so those triggers carry a server restriction (Trigger.Servers).
+        // The line may carry the engager's guild: "<npc> engages <player> of <Guild Name>!".
+        private const string FTEEngagerPattern = @" engages \w+(?: of <[^<>]+>)?!$";
+
         public const string FTE97RuleBuiltInId = "builtin:fte-97-rule";
         public static Trigger CreateFTE97Rule()
         {
             var trigger = BuildFTERule(
                 FTE97RuleBuiltInId,
                 "FTE 97% Rule",
-                @"^(?<npc>Zlandicar|Dozekar the Cursed|Lord Yelinak) engages \w+!$",
+                @"^(?<npc>Zlandicar|Dozekar the Cursed|Lord Yelinak)" + FTEEngagerPattern,
                 "--97% Rule-- {npc}",
                 TimeSpan.FromSeconds(61));
             trigger.Servers = new List<EQToolShared.Enums.Servers>
             {
                 EQToolShared.Enums.Servers.Blue,
-                EQToolShared.Enums.Servers.Red,
-                EQToolShared.Enums.Servers.Quarm
+                EQToolShared.Enums.Servers.Red
             };
             trigger.Comments = "61 second 97% rule timer when Zlandicar, Dozekar the Cursed, or Lord Yelinak is FTEed. On Green, Dozekar and Yelinak use the 96% rule instead.";
             return trigger;
@@ -344,7 +492,7 @@ namespace EQTool.Models
             var trigger = BuildFTERule(
                 FTE97RuleGreenBuiltInId,
                 "FTE 97% Rule (Green)",
-                @"^(?<npc>Zlandicar) engages \w+!$",
+                @"^(?<npc>Zlandicar)" + FTEEngagerPattern,
                 "--97% Rule-- {npc}",
                 TimeSpan.FromSeconds(61));
             trigger.Servers = new List<EQToolShared.Enums.Servers> { EQToolShared.Enums.Servers.Green };
@@ -358,7 +506,7 @@ namespace EQTool.Models
             var trigger = BuildFTERule(
                 FTE96RuleGreenBuiltInId,
                 "FTE 96% Rule (Green)",
-                @"^(?<npc>Dozekar the Cursed|Lord Yelinak) engages \w+!$",
+                @"^(?<npc>Dozekar the Cursed|Lord Yelinak)" + FTEEngagerPattern,
                 "--96% Rule-- {npc}",
                 TimeSpan.FromSeconds(91));
             trigger.Servers = new List<EQToolShared.Enums.Servers> { EQToolShared.Enums.Servers.Green };
@@ -372,7 +520,7 @@ namespace EQTool.Models
             var trigger = BuildFTERule(
                 FTELodizalRuleBuiltInId,
                 "FTE Lodizal 5 Minute Rule",
-                @"^(?<npc>Lodizal) engages \w+!$",
+                @"^(?<npc>Lodizal)" + FTEEngagerPattern,
                 "--5 Minute Rule-- {npc}",
                 TimeSpan.FromMinutes(5));
             trigger.Comments = "5 minute rule timer when Lodizal is FTEed.";
@@ -386,6 +534,7 @@ namespace EQTool.Models
                 IsBuiltIn = true,
                 BuiltInId = builtInId,
                 BuiltInFolder = "Encounters",
+                PassesLineOn = true, // so FTE Notice fires for the rule mobs too
                 TriggerEnabled = true,
                 TriggerId = Guid.NewGuid(),
                 TriggerName = name,
@@ -405,10 +554,19 @@ namespace EQTool.Models
             };
         }
 
+        // "Your <root spell> spell has worn off." -> "<root spell> has worn off!" alert. Comes ahead
+        // of Spell Worn Off, so a root gets this alert instead of the general one.
+        public const string RootBreakBuiltInId = "builtin:root-break";
+        public static Trigger CreateRootBreak()
+        {
+            return Build(RootBreakBuiltInId, "Root Break",
+                @"^Your (?<spell>Root|Fetter|Enstill|Immobilize|Paralyzing Earth|(?:Grasping|Ensnaring|Enveloping|Engulfing|Engorging|Entrapping) Roots) spell has worn off\.",
+                true, "{spell} has worn off!", "{spell} has worn off!", "Combat");
+        }
+
         // "Your <spell> spell has worn off." -> "<spell> faded" alert. Ported from the alert
         // portion of SpellWornOffOtherHandler (which still handles removing the faded spell from
-        // the timer window). Auto-enabled for users on startup
-        // (see EQToolSettingsLoad.EnableSpellWornOffTriggerIfMissing).
+        // the timer window).
         public const string SpellWornOffBuiltInId = "builtin:spell-worn-off";
         public static Trigger CreateSpellWornOff()
         {
@@ -470,6 +628,19 @@ namespace EQTool.Models
             return Build("builtin:failed-feign", "Failed Feign", "{c} has fallen to the ground.", true, "{c} Feign Failed Death!", "{c} Failed Feign Death", "Combat");
         }
 
+        // "<npc> says 'I'll teach you to interfere with me <you>.'" -> taunt success alert. On P99 a
+        // humanoid NPC says this out loud when your taunt lands. It names whoever taunted, so {c}
+        // keeps another player's taunt from firing it. NPC speech is logged both with and without
+        // the comma after "says". The npc is word characters and spaces (as {npc} is elsewhere), so
+        // chat quoting the line ("Frodo shouts, 'a gnoll says '...''") doesn't fire it.
+        public const string TauntSuccessBuiltInId = "builtin:taunt-success";
+        public static Trigger CreateTauntSuccess()
+        {
+            var trigger = Build(TauntSuccessBuiltInId, "Taunt Success", @"^(?<npc>[\w` ]+?) says,? 'I'll teach you to interfere with me,? {c}\.?'$", true, "Taunt Success: {npc}", "Taunt success", "Combat");
+            trigger.Basic.DisplayTextColor = "LimeGreen";
+            return trigger;
+        }
+
         // "<name> invites you to join a group." -> group invite alert.
         public static Trigger CreateGroupInvite()
         {
@@ -482,13 +653,11 @@ namespace EQTool.Models
             return Build("builtin:npc-gating", "NPC Gating", "^{npc} begins to cast the gate spell.", true, "{npc} begins to Gate", "{npc} begins to Gate", "Combat");
         }
 
-        // A display-only built-in: shows overlay text and never speaks. The audio text is still
-        // stored (with AudioType None) so the user can flip on TTS later without retyping it.
         // Encounter AOE warnings sourced from Zones.cs's NPCThatAOE lists. Each is a 12s overlay
         // countdown that fires on the spell's cast (on you / on others) or its resist, restricted to
         // the listed zone. Dragon Roar is intentionally NOT here (it has its own single trigger).
-        // To add another, append a row below; it is auto-registered in All() and seeded disabled
-        // on startup like any other non-top-level built-in (see EQToolSettingsLoad).
+        // To add another, append a row below; it is auto-registered in All() and enabled by
+        // default like the other built-ins.
         private sealed class AoeSpec
         {
             public string Spell;   // canonical spell name (used for the icon, and the BuiltInId when Id is null)
@@ -593,14 +762,16 @@ namespace EQTool.Models
             return trigger;
         }
 
-        private static Trigger BuildLegacy(string builtInId, string name, string searchText, string displayText, string audioText, string folder = null)
+        // A display-only built-in: shows overlay text and never speaks. The audio text is still
+        // stored (with AudioType None) so the user can flip on TTS later without retyping it.
+        private static Trigger BuildLegacy(string builtInId, string name, string searchText, string displayText, string audioText, string folder = null, bool enabled = true)
         {
             return new Trigger
             {
                 IsBuiltIn = true,
                 BuiltInId = builtInId,
                 BuiltInFolder = folder,
-                TriggerEnabled = false,
+                TriggerEnabled = enabled,
                 TriggerId = Guid.NewGuid(),
                 TriggerName = name,
                 SearchText = searchText,

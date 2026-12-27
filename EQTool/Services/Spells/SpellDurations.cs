@@ -63,10 +63,6 @@ namespace EQTool.Services
             }
             return false;
         }
-        public Spell MatchClosestLevelToSpell(Spell spell, DateTime timestamp)
-        {
-            return MatchClosestLevelToSpell(new List<Spell> { spell }, timestamp);
-        }
 
         public Spell MatchClosestLevelToSpell(List<Spell> spells, DateTime timestamp)
         {
