@@ -27,19 +27,29 @@ namespace EQTool.Services.Handlers
         {
             var spellname = "Feign Death";
             spells.AllSpells.TryGetValue(spellname, out var spell);
-            spellWindowViewModel.TryAdd(new TimerViewModel
+            var isUnnamed = string.IsNullOrEmpty(discCooldownEvent.DisciplineName);
+            var timer = new TimerViewModel
             {
                 PercentLeft = 100,
                 GroupName = CustomTimer.CustomerTime,
                 // the suffix keeps it apart from the active discipline's timer, which shares this group
-                Name = $"{discCooldownEvent.DisciplineName} Cooldown",
+                Name = isUnnamed ? "Discipline Cooldown" : $"{discCooldownEvent.DisciplineName} Cooldown",
                 Rect = spell.Rect,
                 Icon = spell.SpellIcon,
                 TotalDuration = TimeSpan.FromSeconds(discCooldownEvent.TotalTimerSeconds),
                 TotalRemainingDuration = TimeSpan.FromSeconds(discCooldownEvent.TotalTimerSeconds),
                 UpdatedDateTime = DateTime.Now,
                 ProgressBarColor = Brushes.DarkSeaGreen
-            });
+            };
+
+            if (isUnnamed)
+            {
+                spellWindowViewModel.UpdateYourDisciplineCooldown(timer);
+            }
+            else
+            {
+                spellWindowViewModel.TryAdd(timer);
+            }
         }
     }
 }

@@ -290,6 +290,46 @@ namespace EQtoolsTests
             Assert.IsEmpty(bars);
         }
 
+        [TestMethod]
+        [DataRow("6 minutes 05 seconds", 365)]
+        [DataRow("1 minute 1 second", 61)]
+        [DataRow("45 seconds", 45)]
+        [DataRow("6 minutes", 360)]
+        public void NewDisciplineMessageShowsACooldown(string time, int seconds)
+        {
+            logParser.Push($"You can use a new discipline in {time}.", DateTime.Now);
+
+            var timer = spellWindowViewModel.SpellList.OfType<TimerViewModel>().Single(a => a.Name == "Discipline Cooldown");
+            Assert.AreEqual(CustomTimer.CustomerTime, timer.GroupName);
+            Assert.AreEqual(seconds, timer.TotalRemainingDuration.TotalSeconds);
+        }
+
+        [TestMethod]
+        public void NewDisciplineMessageCorrectsYourRunningCooldown()
+        {
+            player.Player.PlayerClass = PlayerClasses.Warrior;
+            player.Player.Level = 60;
+            logParser.Push("You assume an evasive fighting style.", DateTime.Now);
+            logParser.Push("You can use a new discipline in 6 minutes 05 seconds.", DateTime.Now);
+
+            var cooldown = Cooldown("Evasive Discipline");
+            Assert.AreEqual(365, cooldown.TotalRemainingDuration.TotalSeconds);
+            Assert.AreEqual(7, cooldown.TotalDuration.TotalMinutes);
+            Assert.IsFalse(spellWindowViewModel.SpellList.Any(a => a.Name == "Discipline Cooldown"));
+        }
+
+        [TestMethod]
+        public void NewDisciplineMessageLeavesAnothersCooldownAlone()
+        {
+            player.Player.PlayerClass = PlayerClasses.Monk;
+            player.Player.Level = 60;
+            logParser.Push("jobob assumes an evasive fighting style.", DateTime.Now);
+            logParser.Push("You can use a new discipline in 2 minutes 05 seconds.", DateTime.Now);
+
+            Assert.AreEqual(7, Cooldown("Evasive Discipline").TotalRemainingDuration.TotalMinutes);
+            Assert.IsTrue(spellWindowViewModel.SpellList.Any(a => a.Name == "Discipline Cooldown"));
+        }
+
         // Resistant lasts 5 minutes on P99; the spell file's first entry still has the old 1 minute.
         [TestMethod]
         public void ResistantUsesTheP99Duration()

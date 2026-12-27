@@ -533,6 +533,31 @@ namespace EQTool.ViewModels
             });
         }
 
+        // The game gave the time left before you can use another discipline, but not which one you used.
+        // That is your latest discipline's cooldown, so correct its row; without one, show the given timer.
+        public void UpdateYourDisciplineCooldown(TimerViewModel timer)
+        {
+            const string suffix = " Cooldown";
+            appDispatcher.DispatchUI(() =>
+            {
+                var cooldown = SpellList.OfType<SpellViewModel>().LastOrDefault(a => a.GroupName == EQSpells.SpaceYou &&
+                    a.Name.EndsWith(suffix) &&
+                    P99Disciplines.IsDiscipline(a.Name.Substring(0, a.Name.Length - suffix.Length)));
+                if (cooldown == null)
+                {
+                    TryAdd(timer);
+                    return;
+                }
+
+                if (timer.TotalRemainingDuration > cooldown.TotalDuration)
+                {
+                    cooldown.TotalDuration = timer.TotalRemainingDuration;
+                }
+                cooldown.TotalRemainingDuration = timer.TotalRemainingDuration;
+                cooldown.UpdatedDateTime = DateTime.Now;
+            });
+        }
+
         public void AddSavedYouSpells(List<YouSpells> youspells)
         {
             if (youspells == null || !youspells.Any())

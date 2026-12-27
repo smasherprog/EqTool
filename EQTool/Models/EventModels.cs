@@ -141,6 +141,7 @@ namespace EQTool.Models
     public class DisciplineCooldownEvent : BaseLogParseEvent
     {
         public int TotalTimerSeconds { get; set; }
+        // empty when the message doesn't say which discipline ("You can use a new discipline in ...")
         public string DisciplineName { get; set; }
     }
 

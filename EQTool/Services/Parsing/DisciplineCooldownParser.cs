@@ -20,6 +20,10 @@ namespace EQTool.Services.Parsing
         private const string cooldownPattern = @"^You can use the ability (?<discname>[\w` ]+) again in (?<mm>[0-9]+) minute\(s\) (?<ss>[0-9]+) seconds.";
         private readonly Regex cooldownRegex = new Regex(cooldownPattern, RegexOptions.Compiled);
 
+        // You can use a new discipline in 6 minutes 05 seconds.
+        private const string newDisciplinePattern = @"^You can use a new discipline in (?=[0-9])(?:(?<mm>[0-9]+) minutes?)? ?(?:(?<ss>[0-9]+) seconds?)?\.";
+        private readonly Regex newDisciplineRegex = new Regex(newDisciplinePattern, RegexOptions.Compiled);
+
         public DisciplineCooldownParser(ActivePlayer activePlayer, LogEvents logEvents)
         {
             this.activePlayer = activePlayer;
@@ -42,6 +46,10 @@ namespace EQTool.Services.Parsing
             DisciplineCooldownEvent rv = null;
 
             var match = cooldownRegex.Match(line);
+            if (!match.Success)
+            {
+                match = newDisciplineRegex.Match(line);
+            }
             if (match.Success)
             {
                 var mm = match.Groups["mm"].Value;
