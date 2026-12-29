@@ -209,9 +209,9 @@ namespace EQToolApis.Migrations
 
                     b.HasKey("EQBoatActivityId");
 
-                    b.HasIndex("Server");
-
                     b.HasIndex("Server", "Zone");
+
+                    b.HasIndex("Server", "Boat", "EQBoatActivityId");
 
                     b.HasIndex("Server", "Boat", "Zone", "LastSeen");
 

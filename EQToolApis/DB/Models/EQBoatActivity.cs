@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EQToolApis.DB.Models
 {
-    [PrimaryKey(nameof(EQBoatActivityId)), Index(nameof(Server)), Index(nameof(Server), nameof(Boat), nameof(Zone), nameof(LastSeen)), Index(nameof(Server), nameof(Zone))]
+    [PrimaryKey(nameof(EQBoatActivityId)), Index(nameof(Server), nameof(Boat), nameof(EQBoatActivityId)), Index(nameof(Server), nameof(Boat), nameof(Zone), nameof(LastSeen)), Index(nameof(Server), nameof(Zone))]
     public class EQBoatActivity
     {
         public int EQBoatActivityId { get; set; }

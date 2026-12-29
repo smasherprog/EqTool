@@ -22,17 +22,22 @@ namespace EQToolApis.Services
         private static readonly ConcurrentDictionary<string, DateTime> misses = new(StringComparer.OrdinalIgnoreCase);
         private static readonly TimeSpan missLifetime = TimeSpan.FromHours(6);
 
+        // While the site can't be reached, lookups skip it for a while instead of each waiting for the timeout.
+        private static readonly TimeSpan pauseLength = TimeSpan.FromMinutes(10);
+        private static DateTime pausedUntil;
 
         private readonly EQToolContext toolContext;
+        private readonly ILogger<P99WikiApi> logger;
 
-        public P99WikiApi(EQToolContext toolContext)
+        public P99WikiApi(EQToolContext toolContext, ILogger<P99WikiApi> logger)
         {
             this.toolContext = toolContext;
+            this.logger = logger;
         }
 
         private static HttpClient CreateHttpClient()
         {
-            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             client.DefaultRequestHeaders.Add("User-Agent", "request");
             return client;
         }
@@ -66,17 +71,27 @@ namespace EQToolApis.Services
                 return string.Empty;
             }
 
+            var oldData = cached?.Data ?? string.Empty;
+            if (pausedUntil > DateTime.UtcNow)
+            {
+                return oldData;
+            }
+
             WikiLookupResult? result = null;
             try
             {
                 result = await wikiClient.LookupAsync(cleanname, zone);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Network trouble or an error page: not remembered as a miss, so the next lookup tries again.
+                // Network trouble or an error page: not remembered as a miss, so a later lookup tries again.
+                logger.LogWarning(ex, "Wiki lookup failed for {Name}", cleanname);
+                if (ex is TaskCanceledException or HttpRequestException { StatusCode: null })
+                {
+                    pausedUntil = DateTime.UtcNow.Add(pauseLength);
+                }
             }
 
-            var oldData = cached?.Data ?? string.Empty;
             if (result == null || !result.Found || !FuncampWikiParser.IsGoodReplacement(oldData, result.Wikitext))
             {
                 if (cached != null)

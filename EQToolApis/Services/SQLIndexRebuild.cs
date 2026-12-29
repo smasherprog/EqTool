@@ -92,5 +92,14 @@ where eqpi.AuctionPrice is not null and eqpi.AuctionPrice < eqitem.TotalWTSLast6
             dbcontext.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
             _ = dbcontext.Database.ExecuteSqlRaw(@"delete from [dbo].[APILogs] where CreatedDate < DATEADD(day, -30, SYSDATETIME())");
         }
+
+        // Deletes in small batches, because SQL Server locks the whole table once a statement holds 5000 locks.
+        public void DeleteOldBoatActivities()
+        {
+            dbcontext.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
+            while (dbcontext.Database.ExecuteSqlRaw(@"delete top (4000) from [dbo].[EQBoatActivites] where LastSeen < DATEADD(day, -7, SYSDATETIMEOFFSET())") > 0)
+            {
+            }
+        }
     }
 }

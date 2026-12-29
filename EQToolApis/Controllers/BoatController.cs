@@ -4,6 +4,7 @@ using EQToolShared;
 using EQToolShared.APIModels.BoatControllerModels;
 using EQToolShared.Enums;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace EQToolApis.Controllers
 {
@@ -12,10 +13,12 @@ namespace EQToolApis.Controllers
     public class BoatController : ControllerBase
     {
         private readonly EQToolContext dbcontext;
+        private readonly IMemoryCache memoryCache;
 
-        public BoatController(EQToolContext dbcontext)
+        public BoatController(EQToolContext dbcontext, IMemoryCache memoryCache)
         {
             this.dbcontext = dbcontext;
+            this.memoryCache = memoryCache;
         }
 
         [Route("seen"), HttpPost]
@@ -54,20 +57,35 @@ namespace EQToolApis.Controllers
                 return new List<BoatActivityResponce>();
             }
 
-            var dbzones = this.dbcontext.EQBoatActivites.Where(a => a.Server == server)
-                .GroupBy(a => a.Boat)
-                .Select(a => new
+            // every open pigparse asks for this every few minutes
+            return memoryCache.GetOrCreate($"boats {server}", a =>
+            {
+                a.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+                return GetNewestSightings(server);
+            }) ?? new List<BoatActivityResponce>();
+        }
+
+        // One small query per boat: a single GroupBy query makes SQL Server read every sighting on the server.
+        private List<BoatActivityResponce> GetNewestSightings(Servers server)
+        {
+            var sightings = new List<BoatActivityResponce>();
+            foreach (var boat in Enum.GetValues<Boats>())
+            {
+                var newest = dbcontext.EQBoatActivites
+                    .Where(a => a.Server == server && a.Boat == boat)
+                    .OrderByDescending(a => a.EQBoatActivityId)
+                    .Select(a => new BoatActivityResponce
+                    {
+                        Boat = a.Boat,
+                        StartPoint = a.Zone,
+                        LastSeen = a.LastSeen
+                    }).FirstOrDefault();
+                if (newest != null)
                 {
-                    Boat = a.Key,
-                    Data = a.OrderByDescending(b => b.EQBoatActivityId).Select(b => new { b.LastSeen, b.Zone }).FirstOrDefault()
-                }).ToList()
-                .Select(a => new BoatActivityResponce
-                {
-                    Boat = a.Boat,
-                    StartPoint = a.Data.Zone,
-                    LastSeen = a.Data.LastSeen
-                }).ToList();
-            return dbzones;
+                    sightings.Add(newest);
+                }
+            }
+            return sightings;
         }
     }
 }
