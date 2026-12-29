@@ -5,11 +5,9 @@ P 64.146, 64.5459, 14.1582, 0, 0, 240, 3, Captain_Boshinko(Q*)
 P 223.3823, -66.8644, 0.1582, 0, 0, 127, 2, Tarn_Visilin(Spells)
 P 218.9713, -60.8048, 0.1582, 0, 0, 127, 2, Justin_Ryhmes(Spells)
 P 293.9981, 95.7994, 0.1582, 0, 0, 240, 2, Merchant_Edna(Gems)
-P 235.477, 94.2656, 0.1582, 0, 0, 127, 2, Krystalie_Corsair(Spells)
 P 186.7623, 76.9806, 0.1582, 0, 0, 240, 2, a_clerk(Brewer)
 P 319.4528, -65.2727, 0.1582, 0, 0, 240, 2, Aeris_Greymalkyn
 P 338.4356, 29.9932, -13.8416, 0, 0, 240, 2, Bank_Clerk_Jaylin(Q)Banker)
-P 331.5029, 37.9849, -13.8416, 0, 0, 240, 2, Assistant_Kiolna(Q)
 P 375.6662, 70.9, -13.8416, 0, 0, 240, 2, Treasure_Lynn(Merchant)
 P 363.8254, -3.4601, -13.8416, 0, 0, 240, 2, Jail_Claerk_Maryl(Merchant)
 P 545.3857, 52.2674, -13.8416, 127, 0, 0, 2, Osargen
@@ -30,4 +28,3 @@ P 272.9968, -41.6308, -13.9979, 0, 0, 240, 2, Miner_Harton(Smithing)
 P 324.5314, 53.7023, 26.1582, 0, 0, 240, 2, Dealert_Shonta(Merchant)
 P 296.2314, 18.4208, 50.127, 0, 0, 240, 2, Tearon_Bleanix
 P 310.2063, -9.9636, 50.127, 0, 0, 240, 2, Lozani(Q*)
-P 306.5713, -29.7472, -13.8416, 0, 0, 240, 2, Captain_Bosec(Q*)
