@@ -1,4 +1,5 @@
 using EQTool.Models;
+using EQToolShared;
 using EQToolShared.Enums;
 using System;
 using System.Collections.Generic;
@@ -68,10 +69,17 @@ namespace EQTool.Services.Handlers
             }
 
             var landed = GetLandedMessage(e.Line);
-            if (landed != null)
+            if (landed != null && !IsPlayer(e.Line.Substring(0, e.Line.Length - landed.Length).Trim()))
             {
                 GetBurst(landed, e.TimeStamp).Hits++;
             }
+        }
+
+        // Shamans wince whenever they cast Cannibalize, and in a raid two of them often do it together.
+        // Players are told apart by their name, as in SlainHandler: only letters, and no NPC has it.
+        private static bool IsPlayer(string name)
+        {
+            return name.All(char.IsLetter) && !MasterNPCList.NPCs.Contains(name);
         }
 
         // The song message a line ends with, or null. Two longer messages end like Denon's Bereavement:

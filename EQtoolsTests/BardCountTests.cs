@@ -89,6 +89,25 @@ namespace EQtoolsTests
             AssertShown();
         }
 
+        // From a Dain fight, where these two shamans kept showing up as a song with 2 hits.
+        [TestMethod]
+        public void IgnoresPlayers()
+        {
+            Push("Phartnado winces.");
+            Push("Twotonne winces.", second: 1);
+            AssertShown();
+        }
+
+        [TestMethod]
+        public void CountsMobsButNotThePlayersAmongThem()
+        {
+            Push("a death beetle winces.", 2);
+            Push("Phartnado winces.");
+            Push("Lodizal winces.");
+            Push("a mob that is not in the npc list winces.");
+            AssertShown("4 Total | 4 Hits");
+        }
+
         [TestMethod]
         public void IgnoresOtherClasses()
         {
