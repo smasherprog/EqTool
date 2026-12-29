@@ -459,9 +459,15 @@ namespace EQTool.ViewModels.MobInfoComponents
                 RelatedQuests.Add(item);
             }
 
-            if (!string.IsNullOrWhiteSpace(Name))
+            // Pages cached before the server sent wiki_page have only the name.
+            var wikipage = GetValue("wiki_page", splits);
+            if (string.IsNullOrWhiteSpace(wikipage))
             {
-                Url = FuncampWikiClient.ToUrl(Name);
+                wikipage = Name;
+            }
+            if (!string.IsNullOrWhiteSpace(wikipage))
+            {
+                Url = FuncampWikiClient.ToUrl(wikipage);
             }
 
             var imageurl = GetValue("imagefilename", splits);
@@ -481,6 +487,11 @@ namespace EQTool.ViewModels.MobInfoComponents
 
                 imageurl = char.ToUpper(imageurl[0]) + imageurl.Substring(1, imageurl.Length - 1);
                 ImageUrl = FuncampWikiClient.ToImageUrl(imageurl);
+            }
+            else
+            {
+                // The window is reused, so the last mob's picture would stay.
+                ImageUrl = string.Empty;
             }
         }
 

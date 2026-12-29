@@ -43,7 +43,6 @@ namespace EQToolApis.Pages
                     {
                         LastPigParseStat = DateTime.UtcNow;
                         var connections = PPHub.connections.ToArray();
-                        var lasthour = DateTime.UtcNow.AddHours(-1);
                         foreach (var stat in PigParseStats)
                         {
                             var server = stat.Server;
@@ -55,7 +54,6 @@ namespace EQToolApis.Pages
                                 .Select(a => new PigParseZoneStat { Zone = a.Key, Count = a.Count() })
                                 .Where(a => a.Zone is not "fearplane" and not "hateplane" and not "sleeper")
                                 .ToList();
-                            stat.PigParseUniquePlayerCount = eQToolContext.EqToolExceptions.Where(a => a.Server == server && a.DateCreated > lasthour).Select(a => a.IpAddress).Distinct().Count();
                         }
                     }
                 }

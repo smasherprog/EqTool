@@ -26,17 +26,14 @@ namespace EQTool.UI
             SettingsWindowViewModel settingsWindowViewModel,
             LogEvents logEvents,
             EQToolSettingsLoad toolSettingsLoad,
-            ActivePlayer activePlayer,
             IAppDispatcher appDispatcher, ConsoleViewModel consoleViewModel,
             SlainHandler slainHandler,
-            LoggingService loggingService,
             TriggerTimerManager triggerTimerManager) : base(settings.SpellWindowState, toolSettingsLoad, settings, consoleViewModel)
         {
             this.slainHandler = slainHandler;
             this.triggerTimerManager = triggerTimerManager;
             this.appDispatcher = appDispatcher;
             this.settingsWindowViewModel = settingsWindowViewModel;
-            loggingService.Log(string.Empty, EventType.OpenMap, activePlayer?.Player?.Server);
             DataContext = this.spellWindowViewModel = spellWindowViewModel;
             InitializeComponent();
             base.Init();

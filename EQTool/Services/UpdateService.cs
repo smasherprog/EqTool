@@ -210,7 +210,7 @@ namespace EQTool.Services
                         MessageBox.Show("PigParse Update Failed", "There was a problem updating pigparse, please check github for the latest update!", MessageBoxButton.OK, MessageBoxImage.Error);
                     });
                 }
-                loggingService?.Log(ex.ToString(), EQToolShared.Enums.EventType.Update, null);
+                loggingService?.LogError($"Update failed {ex}", null);
                 File.AppendAllText("Errors.txt", ex.ToString());
             }
         }

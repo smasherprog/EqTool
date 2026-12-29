@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabulator-tables/5.5.0/css/tabulator.min.css" integrity="sha512-djmi8IHowkIaoT5BADAXG/BA6cCouUSu355hjOffc79mCHWeYpZKHUmjDloOOXdzRUE8x8MIICtDfpEUkFjSwg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tabulator-tables/5.5.0/js/tabulator.min.js" integrity="sha512-wFtingxtvXm9OvjOha+XEZdedPKSMiBxHahfZin+SUm3qskOnvtL3Rljn2j5Z43sGG5PtnTlOhSswJHym6leHg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
+    const wikiNames = @Json.Serialize(EQToolApis.Models.EQItemImageList.WikiNames);
     $(document).ready(function () {
         $.get("/api/item/getall/@Model.Server", function (data, status) {
             if (data) {
@@ -51,12 +52,13 @@
                             formatter: function (cell, formatterParams) {
                                 let row = cell.getRow().getData();
                                 let name = row.n.replaceAll(' ', '_');
-                                let p99name = row.n.replaceAll(' ', '_').replaceAll('Spell:_', '');
+                                let p99name = (wikiNames[row.n.toLowerCase()] ?? row.n).replaceAll(' ', '_').replaceAll('Spell:_', '');
                                 let imgurl = 'https://p99-item-thumbnails.s3.amazonaws.com/' + name + '.png'
                                 if (name.indexOf('Spell:_') !== -1) {
                                     imgurl = 'https://p99-item-thumbnails.s3.amazonaws.com/Spell:_Aegolism.png';
                                 }
-                                let p99url = 'https://p99.funcamp.net/' + p99name;
+                                // Page titles are case-sensitive and always start with a capital.
+                                let p99url = 'https://p99.funcamp.net/' + p99name.charAt(0).toUpperCase() + p99name.slice(1);
                                 return `<div style="min-width:300px;"><img style="max-height:20px;" src="${imgurl}"/><a href="/ItemDetails/${row.i}">${row.n} </a>  <a href="${p99url}" target="_blank"><i class="fa fa-external-link"></i></a></div>`;
                             }
                         },

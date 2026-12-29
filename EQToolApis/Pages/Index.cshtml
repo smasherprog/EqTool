@@ -117,10 +117,6 @@
                                             <td>@item.PigParsePlayerCount</td>
                                         </tr>
                                         <tr>
-                                            <th>Unique Users</th>
-                                            <td>@item.PigParseUniquePlayerCount</td>
-                                        </tr>
-                                        <tr>
                                             <th>Top Zones</th>
                                             <td>
                                                 @foreach (var z in @item.zoneStats.OrderByDescending(a => a.Count).Where(a => a.Count > 0).Take(5))

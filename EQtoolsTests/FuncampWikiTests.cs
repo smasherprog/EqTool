@@ -173,6 +173,128 @@ mw.config.set({""wgPageName"":""Qeynos"",""wgTitle"":""Qeynos""});
         }
 
         [TestMethod]
+        public void Disambiguation_MatchesEveryNameOfTheZone()
+        {
+            var titles = new[] { "A Froglok Shaman (Lower Guk)", "A Froglok Shaman (Upper Guk)" };
+            Assert.AreEqual("A Froglok Shaman (Upper Guk)", WikiDisambiguation.Choose(titles, "guktop"));
+            Assert.AreEqual("A Froglok Shaman (Lower Guk)", WikiDisambiguation.Choose(titles, "gukbottom"));
+
+            titles = new[] { "A Guard (North Karana)", "A Guard (South Karana)", "A Guard (Sleeper's Tomb)" };
+            Assert.AreEqual("A Guard (South Karana)", WikiDisambiguation.Choose(titles, "southkarana"));
+            Assert.AreEqual("A Guard (Sleeper's Tomb)", WikiDisambiguation.Choose(titles, "sleeper"));
+            Assert.IsNull(WikiDisambiguation.Choose(titles, "crushbone"));
+        }
+
+        [DataTestMethod]
+        [DataRow("qcat", "A Gelatinous Cube (Qeynos Aqueducts)", "A Gelatinous Cube (Runnyeye Citadel)")]
+        [DataRow("runnyeye", "A Gelatinous Cube (Runnyeye Citadel)", "A Gelatinous Cube (Qeynos Aqueducts)")]
+        [DataRow("beholder", "An Evil Eye (Beholder's Maze)", "An Evil Eye (Eastern Karana)")]
+        [DataRow("lakerathe", "A bandit (Lake Rathe)", "A bandit (Eastern Karana)")]
+        [DataRow("felwitheb", "Merchant Tyslin (South Felwithe)", "Merchant Tyslin (North Felwithe)")]
+        [DataRow("gfaydark", "Orc Pawn (Crushbone)", "Orc Pawn (Deathfist)")]
+        [DataRow("commons", "Orc Pawn (Deathfist)", "Orc Pawn (Crushbone)")]
+        [DataRow("wakening", "A Geonid (WL)", "A geonid (CC)")]
+        [DataRow("crushbone", null, "A bandit (Eastern Karana)")]
+        public void Disambiguation_KnowsTheWikisOwnZoneNames(string zone, string expected, string other)
+        {
+            Assert.AreEqual(expected, WikiDisambiguation.Choose(new[] { other, expected }, zone));
+        }
+
+        [TestMethod]
+        public async Task Lookup_SnitchIsCachedPerZone()
+        {
+            var client = new FuncampWikiClient(new HttpClient(new FakeSite(("/Snitch", MobPage), ("/Snitch_(PoM)", MobPage), ("/Fippy_Darkpaw", MobPage))));
+            Assert.IsTrue((await client.LookupAsync("Snitch", "mischiefplane")).ZoneSpecific);
+            Assert.IsTrue((await client.LookupAsync("Snitch", "nektulos")).ZoneSpecific);
+            Assert.IsFalse((await client.LookupAsync("Fippy Darkpaw", "qeytoqrg")).ZoneSpecific);
+        }
+
+        [TestMethod]
+        public void MobPage_CommasInLinkTitlesDoNotSplitThem()
+        {
+            var html = MobPage
+                .Replace(@"<a href=""/Lava_Breath"" title=""Lava Breath"">Lava Breath</a>", @"<a href=""/Breath,_Lava"" title=""Breath, Lava"">Lava Breath</a>, Uncharmable")
+                .Replace("<ul><li> None</li></ul>", @"<ul><li> <a href=""/Talisen,_Bow_of_the_Trailblazer"" title=""Talisen, Bow of the Trailblazer"">Talisen</a></li></ul>")
+                .Replace(@"title=""Rusty Weapons"">", @"title=""Rusty, Old Weapons"">");
+            var model = ParseMob(html, "Test Gnoll");
+            CollectionAssert.AreEqual(new[] { "Summon", "Enrage", "Breath, Lava", "Uncharmable" }, model.Specials.Select(a => a.Name).ToList());
+            Assert.AreEqual("https://p99.funcamp.net/Breath,_Lava", model.Specials[2].Url);
+            CollectionAssert.AreEqual(new[] { "Talisen, Bow of the Trailblazer" }, model.RelatedQuests.Select(a => a.Name).ToList());
+            Assert.AreEqual("Rusty, Old Weapons", model.KnownLoot[0].Name);
+        }
+
+        // The stats box shows the in-game name, which is not always the page's title.
+        [TestMethod]
+        [DataRow("A_Faerie_Dragon", "a faerie dragon", "https://p99.funcamp.net/A_Faerie_Dragon")]
+        [DataRow("Cazic_Thule_(God)", "Cazic Thule", "https://p99.funcamp.net/Cazic_Thule_(God)")]
+        [DataRow("Orc_Legionnaire_(Crushbone)", "Orc Legionnaire", "https://p99.funcamp.net/Orc_Legionnaire_(Crushbone)")]
+        public void MobPage_LinkGoesToThePageItCameFrom(string pageName, string mobName, string url)
+        {
+            var html = MobPage.Replace("\"Test_Gnoll\"", "\"" + pageName + "\"").Replace("> Test Gnoll<a rel", "> " + mobName + "<a rel");
+            var model = ParseMob(html, mobName);
+            Assert.AreEqual(mobName, model.Name);
+            Assert.AreEqual(url, model.Url);
+        }
+
+        // MediaWiki adds "(page does not exist)" to the title of a link to a missing page.
+        [TestMethod]
+        public void MobPage_LootWithoutAPageKeepsItsItemName()
+        {
+            var html = MobPage.Replace(
+                @"<a href=""/Rusty_Weapons"" title=""Rusty Weapons"">",
+                @"<a href=""/index.php?title=Rusty_Weapons&amp;action=edit&amp;redlink=1"" class=""new"" title=""Rusty Weapons (page does not exist)"">");
+            Assert.AreEqual("Rusty Weapons", ParseMob(html, "Test Gnoll").KnownLoot[0].Name);
+        }
+
+        [TestMethod]
+        public void KeepUnshownStats_CarriesThemFromTheOldPage()
+        {
+            var old = "{{Velious Era}}{{Namedmobpage\r\n\r\n| name              = Test Gnoll\r\n| agro_radius       = 70\r\n| run_speed         = 1.25\r\n"
+                + "\r\n| AC                = 1\r\n| mana_regen        = 5 | special = Summon\r\n}}\r\n";
+            var renewed = FuncampWikiParser.KeepUnshownStats(old, FuncampWikiParser.Parse(MobPage, "Test Gnoll").Wikitext);
+            // The next renewal replaces a page that is already in the new format.
+            renewed = FuncampWikiParser.KeepUnshownStats(renewed, FuncampWikiParser.Parse(MobPage, "Test Gnoll").Wikitext);
+
+            var model = new MobInfoViewModel { Results = renewed };
+            Assert.AreEqual("70", model.AgroRadius);
+            Assert.AreEqual("1.25", model.RunSpeed);
+            Assert.AreEqual("5", model.ManaRegen);
+            Assert.AreEqual("38", model.AC);
+            CollectionAssert.AreEqual(new[] { "None" }, model.RelatedQuests.Select(a => a.Name).ToList());
+        }
+
+        [TestMethod]
+        public void IsGoodReplacement_RejectsPagesThatLostTheirData()
+        {
+            var old = "{{Namedmobpage\r\n| name              = Test Gnoll\r\n| race              = Gnoll\r\n| class             = [[Warrior]]\r\n"
+                + "| level             = 4 - 6\r\n\r\n| known_loot        = \r\n\r\n* {{:Gnoll Fang}}\r\n\r\n| factions          = \r\n* [[Sabertooths of Blackburrow]]\r\n}}";
+            string Convert(string html) => FuncampWikiParser.Parse(html, "Test Gnoll").Wikitext;
+
+            Assert.IsTrue(FuncampWikiParser.IsGoodReplacement(old, Convert(MobPage)));
+            Assert.IsTrue(FuncampWikiParser.IsGoodReplacement(string.Empty, Convert(MobPage)));
+            Assert.IsTrue(FuncampWikiParser.IsGoodReplacement(Convert(MobPage), Convert(MobPage)));
+
+            Assert.IsFalse(FuncampWikiParser.IsGoodReplacement(old, string.Empty));
+            Assert.IsFalse(FuncampWikiParser.IsGoodReplacement(old, Convert(MobPage.Replace("<b>Level:</b> 4-6", "<b>Level:</b>"))));
+            Assert.IsFalse(FuncampWikiParser.IsGoodReplacement(old, Convert(MobPage.Replace("Known_Loot", "Drops"))));
+            Assert.IsFalse(FuncampWikiParser.IsGoodReplacement(old, Convert(MobPage.Substring(0, MobPage.IndexOf("<b>Class:")))));
+            Assert.IsFalse(FuncampWikiParser.IsGoodReplacement(string.Empty, Convert("<div id=\"mw-content-text\"><table class=\"mobStatsBox\"></table></div>")));
+
+            // A mob without loot on the old page may still have none.
+            var noLoot = "{{Namedmobpage\n| name = Test Gnoll\n| known_loot = \n* None\n| factions = \n* [[Sabertooths of Blackburrow]]\n}}";
+            Assert.IsTrue(FuncampWikiParser.IsGoodReplacement(noLoot, Convert(MobPage.Replace("Known_Loot", "Drops"))));
+        }
+
+        [TestMethod]
+        [DataRow("")]
+        [DataRow("{{Namedmobpage\n| name = Test Gnoll\n| agro_radius      = \n| run_speed = \n}}")]
+        public void KeepUnshownStats_NothingToKeep(string old)
+        {
+            var wikitext = FuncampWikiParser.Parse(MobPage, "Test Gnoll").Wikitext;
+            Assert.AreEqual(wikitext, FuncampWikiParser.KeepUnshownStats(old, wikitext));
+        }
+
+        [TestMethod]
         public void PageTitles()
         {
             Assert.AreEqual("A_large_rat", FuncampWikiClient.ToPageTitle("a large rat"));
@@ -183,6 +305,124 @@ mw.config.set({""wgPageName"":""Qeynos"",""wgTitle"":""Qeynos""});
             Assert.AreEqual("https://p99.funcamp.net/Margy_O%60Koyle", FuncampWikiClient.ToUrl("Margy O`Koyle"));
             Assert.AreEqual("https://p99.funcamp.net/Guard_O%27Kelly", FuncampWikiClient.ToUrl("Guard O'Kelly"));
             Assert.AreEqual("https://p99.funcamp.net/images/Npc_fippy_darkpaw.png", FuncampWikiClient.ToImageUrl("Npc_fippy_darkpaw.png"));
+        }
+
+        [TestMethod]
+        public void FullUrlLinksReadLikeShortOnes()
+        {
+            // Venril_Sathir and Quillmane are saved this way on the site.
+            const string shortLink = "href=\"/";
+            const string fullLink = "href=\"https://p99.funcamp.net/";
+            var mob = FuncampWikiParser.Parse(MobPage, "Test Gnoll");
+            StringAssert.Contains(mob.Wikitext, "{{:");
+            Assert.AreEqual(mob.Wikitext, FuncampWikiParser.Parse(MobPage.Replace(shortLink, fullLink), "Test Gnoll").Wikitext);
+
+            var titles = FuncampWikiParser.Parse(DisambiguationPage, "an ancient cyclops").DisambiguationTitles;
+            Assert.AreNotEqual(0, titles.Count);
+            CollectionAssert.AreEqual(titles, FuncampWikiParser.Parse(DisambiguationPage.Replace(shortLink, fullLink), "an ancient cyclops").DisambiguationTitles);
+        }
+
+        private static string MobPageWith(string beforeStats, string loot)
+        {
+            return "<div id=\"mw-content-text\">" + beforeStats + "<table class=\"mobStatsBox\"><tr><th>Emperor Crush</th></tr></table>"
+                + "<h3><span id=\"Known_Loot\">Known Loot</span></h3>" + loot + "<h3><span id=\"Factions\">Factions</span></h3></div>";
+        }
+
+        [TestMethod]
+        public void ListItemsWithoutClosingTagsStaySeparate()
+        {
+            var loot = "<ul>\n<li> <a href=\"/Rusty_Weapons\" title=\"Rusty Weapons\">Rusty Weapons</a>\n"
+                + "<li> <a href=\"/Bronze_Weapons\" title=\"Bronze Weapons\">Bronze Weapons</a> <ul><li>nested</ul>\n"
+                + "<li> <a href=\"/Dwarven_Ringmail_Tunic\" title=\"Dwarven Ringmail Tunic\">Dwarven Ringmail Tunic</a>\n</ul>";
+            var wikitext = FuncampWikiParser.Parse(MobPageWith("", loot), "Emperor Crush").Wikitext;
+            StringAssert.Contains(wikitext, "| known_loot = \n* {{:Rusty Weapons}}\n* {{:Bronze Weapons}}\nnested\n* {{:Dwarven Ringmail Tunic}}\n");
+        }
+
+        [TestMethod]
+        public void LootListedUnderAnotherItemIsKept()
+        {
+            // Tavekalem: each symbol has the items it is turned in for under it.
+            var loot = "<ul><li> <a href=\"/White_Symbol\" title=\"White Symbol\">White Symbol</a> <span class=\"drare\">(Uncommon)</span> <span class=\"ddb\">[1] 1x 100% (45%)</span>\n"
+                + "<ul><li> <a href=\"/Boots_of_Deep_Thought\" title=\"Boots of Deep Thought\">Boots of Deep Thought</a></li><li> <a href=\"/Serrated_Dragon_Tooth\" title=\"Serrated Dragon Tooth\">Serrated Dragon Tooth</a></li></ul></li></ul>\n"
+                + "<ul><li> <a href=\"/Poison_Symbol\" title=\"Poison Symbol\">Poison Symbol</a></li></ul>";
+            var wikitext = FuncampWikiParser.Parse(MobPageWith("", loot), "Tavekalem").Wikitext;
+            StringAssert.Contains(wikitext, "| known_loot = \n* {{:White Symbol}} (Uncommon)\n* {{:Boots of Deep Thought}}\n* {{:Serrated Dragon Tooth}}\n* {{:Poison Symbol}}\n");
+        }
+
+        [TestMethod]
+        public void PetsStatsInsideTheMobsStatsAreLeftOut()
+        {
+            // Warlord Skargus
+            var end = MobPage.IndexOf("</td></tr></table>");
+            var pet = "<table class=\"petStatsBox\"><tr><th>Test Gnoll pet</th></tr><tr><td><b>Race:</b> Skeleton</td></tr><tr><td><b>Special:</b> None</td></tr></table>";
+            var model = ParseMob(MobPage.Insert(end, pet), "Test Gnoll");
+            Assert.AreEqual("Test Gnoll", model.Name);
+            Assert.AreEqual("Gnoll", model.Race);
+            CollectionAssert.AreEqual(new[] { "Summon", "Enrage", "Lava Breath" }, model.Specials.Select(a => a.Name).ToList());
+            Assert.HasCount(4, model.KnownLoot);
+        }
+
+        [TestMethod]
+        public void LinksSavedAsFilesReadLikeShortOnes()
+        {
+            // Venril_Sathir has href="Deadly_Lifetap.html".
+            var html = MobPage.Replace("href=\"/Lava_Breath\"", "href=\"Lava_Breath.html\"").Replace("href=\"/Gnoll_Fang\"", "href=\"Gnoll_Fang.html#Drops\"");
+            Assert.AreNotEqual(MobPage, html);
+            Assert.AreEqual(FuncampWikiParser.Parse(MobPage, "Test Gnoll").Wikitext, FuncampWikiParser.Parse(html, "Test Gnoll").Wikitext);
+        }
+
+        [TestMethod]
+        public void OnlyTheTemplatesOwnParenthesesAreRemoved()
+        {
+            var model = ParseMob(MobPage.Replace("(100%)", "(62% (83%?))").Replace("(2)</span>", "((600?))</span>"), "Test Gnoll");
+            Assert.AreEqual("62% (83%?)", model.AttackSpeed);
+            Assert.AreEqual("(600?)", model.HPRegen);
+        }
+
+        [TestMethod]
+        public async Task Lookup_SharedNamesPageOffersTheMobWithoutAZone()
+        {
+            var shared = "<script>\"wgPageName\":\"An_undead_knight\"</script><div id=\"mw-content-text\"><a href=\"/An_undead_Knight\" title=\"An undead Knight\" class=\"mw-redirect\">x</a>"
+                + "<a href=\"/An_Undead_Knight\" title=\"An Undead Knight\">An Undead Knight</a><a href=\"/An_undead_knight_(Butcherblock)\" title=\"An undead knight (Butcherblock)\">x</a></div>";
+            var client = new FuncampWikiClient(new HttpClient(new FakeSite(("/An_undead_knight", shared), ("/An_Undead_Knight", MobPage.Replace("Test_Gnoll", "Plain")), ("/An_undead_knight_(Butcherblock)", MobPage.Replace("Test_Gnoll", "Butcherblock")))));
+            Assert.AreEqual("Plain", (await client.LookupAsync("an undead knight", "soltemple")).PageName);
+            Assert.AreEqual("Butcherblock", (await client.LookupAsync("an undead knight", "butcher")).PageName);
+        }
+
+        [TestMethod]
+        public void PictureIsTheMobsAndNotAnIconAboveIt()
+        {
+            var images = "<a href=\"/File:Spellicon_T.png\" class=\"image\"><img /></a><a href=\"/File:Npc_gozzrem.png\" class=\"image\" title=\"Gozzrem\"><img /></a>";
+            var wikitext = FuncampWikiParser.Parse(MobPageWith(images, ""), "Gozzrem").Wikitext;
+            StringAssert.Contains(wikitext, "| imagefilename = Npc_gozzrem.png\n");
+        }
+
+        /// <summary>The app keeps one mob window, and the server answers with cached P99 pages as well as funcamp's.</summary>
+        [TestMethod]
+        public void OneWindowShowsP99AndFuncampPagesInTurn()
+        {
+            const string p99Page = "{{Namedmobpage\n\n| imagefilename     = npc_old.png\n\n| name              = Old Mob\n| race              = Wurm\n| level             = 66\n| agro_radius       = 300\n\n| known_loot = \n\n<ul><li> {{:Wurm Meat}} <span class='drare'>(Common)</span>\n</li></ul>\n\n| factions = \n\n* [[Yelinak]] <span class='profac'>(-30)</span>\n\n}}";
+            var picture = MobPage.IndexOf("<span style=\"float:right\">");
+            var funcampPage = FuncampWikiParser.Parse(MobPage.Remove(picture, MobPage.IndexOf("</span>", picture) - picture), "Test Gnoll").Wikitext;
+            var window = new MobInfoViewModel();
+            for (var i = 0; i < 2; i++)
+            {
+                window.Results = p99Page;
+                Assert.AreEqual("Old Mob", window.Name);
+                Assert.AreEqual("300", window.AgroRadius);
+                Assert.AreEqual("https://p99.funcamp.net/Old_Mob", window.Url);
+                Assert.AreEqual("https://p99.funcamp.net/images/Npc_old.png", window.ImageUrl);
+                CollectionAssert.AreEqual(new[] { "Wurm Meat" }, window.KnownLoot.Select(a => a.Name).ToList());
+                Assert.HasCount(0, window.OpposingFactions);
+
+                window.Results = funcampPage;
+                Assert.AreEqual("Test Gnoll", window.Name);
+                Assert.AreEqual(string.Empty, window.AgroRadius);
+                Assert.AreEqual("https://p99.funcamp.net/Test_Gnoll", window.Url);
+                Assert.AreEqual(string.Empty, window.ImageUrl, "the mob before it has a picture, this one has none");
+                Assert.HasCount(4, window.KnownLoot);
+                Assert.HasCount(2, window.OpposingFactions);
+            }
         }
 
         [TestMethod]
@@ -204,6 +444,30 @@ mw.config.set({""wgPageName"":""Qeynos"",""wgTitle"":""Qeynos""});
             Assert.IsTrue(result.Found);
             Assert.IsFalse(result.ZoneSpecific);
             CollectionAssert.AreEqual(new[] { "/A_faerie_dragon", "/A_Faerie_Dragon" }, site.Requested);
+        }
+
+        [DataTestMethod]
+        [DataRow("a Burynai excavator", "/A_burynai_excavator")]
+        [DataRow("a kunark rhino", "/A_Kunark_rhino")]
+        [DataRow("avatar of dread", "/Avatar_of_Dread")]
+        [DataRow("Icefang", "/IceFang")]
+        [DataRow("Advisor Sh`Orok", "/Advisor_Sh%27Orok")]
+        [DataRow("Sergeant C`Orm", "/Sergeant_C%60orm")]
+        public async Task Lookup_FallsBackToTheWikisOwnSpelling(string name, string path)
+        {
+            var site = new FakeSite((path, MobPage));
+            var result = await new FuncampWikiClient(new HttpClient(site)).LookupAsync(name, null);
+            Assert.IsTrue(result.Found);
+            Assert.AreEqual(path, site.Requested.Last());
+        }
+
+        [TestMethod]
+        public async Task Lookup_ErrorPageSavedByTheSiteIsNotFound()
+        {
+            // The site's copy of Karnor's_Castle is the wiki's own error page, served with status 200.
+            var site = new FakeSite(("/Fippy_Darkpaw", "<h1>Sorry! This site is experiencing technical difficulties.</h1><p>Try waiting a few minutes and reloading.</p>"));
+            var result = await new FuncampWikiClient(new HttpClient(site)).LookupAsync("Fippy Darkpaw", null);
+            Assert.IsFalse(result.Found);
         }
 
         [TestMethod]

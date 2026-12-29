@@ -62,7 +62,12 @@ namespace EQToolShared.P99Wiki
         private static readonly Regex HrefAttributeRegex = new Regex(@"\bhref=""([^""]*)""", Options);
         private static readonly Regex ImageLinkRegex = new Regex(@"<a\b[^>]*\bclass=""image""[^>]*>", Options);
         private static readonly Regex NamespaceHrefRegex = new Regex(@"^/(File|Image|Category|Special|Template|Help|User|Project1999|MediaWiki)(_talk)?:", Options);
+        private static readonly Regex RedirectClassRegex = new Regex(@"\bclass=""[^""]*\bmw-redirect\b", Options);
+        private static readonly Regex SavedFileHrefRegex = new Regex(@"^([^/#?]+)\.html(?:#.*)?$", Options);
+        private static readonly Regex TableStartRegex = new Regex(@"<table\b", Options);
+        private static readonly Regex ListStartRegex = new Regex(@"<(?:ul|ol)\b", Options);
         private static readonly Regex ListItemStartRegex = new Regex(@"<li\b", Options);
+        private static readonly Regex ListTagRegex = new Regex(@"<(/?)(li|ul|ol)\b[^>]*>", Options);
         private static readonly Regex BlockTagRegex = new Regex(@"<(?:br|/?p|/?div|/?li|/?ul|/?ol|/?tr|/?td|/?th|/?dl|/?dt|/?dd)\b[^>]*>", Options);
         private static readonly Regex TagRegex = new Regex(@"<[^>]*>", Options);
         private static readonly Regex SpacesRegex = new Regex(@"\s+", Options);
@@ -91,7 +96,7 @@ namespace EQToolShared.P99Wiki
             {
                 var table = GetElementAt(content, content.LastIndexOf("<table", statsIndex, StringComparison.OrdinalIgnoreCase));
                 page.Kind = WikiPageKind.Mob;
-                page.Wikitext = BuildWikitext(content, table);
+                page.Wikitext = BuildWikitext(content, table, page.PageName);
                 return page;
             }
 
@@ -100,8 +105,64 @@ namespace EQToolShared.P99Wiki
             return page;
         }
 
-        private static string BuildWikitext(string content, string statsTable)
+        // Stats that wiki.project1999.com wikitext has but rendered pages, and so the copy, never show.
+        private static readonly string[] UnshownStats = { "agro_radius", "run_speed", "mana_regen" };
+
+        // Every mob page has these; one that loses them was cut short or no longer matches this parser.
+        private static readonly string[] EssentialFields = { "race", "class", "level" };
+
+        /// <summary>
+        /// Whether a page's new wikitext may replace the old: it names the mob and has not lost its
+        /// essential stats or all of its loot. Old wikitext may be "", when there is nothing to lose.
+        /// </summary>
+        public static bool IsGoodReplacement(string oldWikitext, string newWikitext)
         {
+            return ReadField(newWikitext, "name").Length > 0
+                && EssentialFields.All(a => ReadField(oldWikitext, a).Length == 0 || ReadField(newWikitext, a).Length > 0)
+                && (!HasLinkedLoot(oldWikitext) || HasLinkedLoot(newWikitext));
+        }
+
+        private static bool HasLinkedLoot(string wikitext)
+        {
+            return Regex.IsMatch(wikitext ?? string.Empty, @"\|[ \t]*known_loot[ \t]*=[^|]*?(?:\{\{:|\[\[)", RegexOptions.CultureInvariant);
+        }
+
+        // The value on a field's own line, or "" when it is missing or empty.
+        private static string ReadField(string wikitext, string key)
+        {
+            var value = Regex.Match(wikitext ?? string.Empty, @"\|[ \t]*" + key + @"[ \t]*=[ \t]*([^|}\r\n]+)", RegexOptions.CultureInvariant);
+            return value.Success ? value.Groups[1].Value.Trim() : string.Empty;
+        }
+
+        /// <summary>
+        /// Adds the stats the copy cannot supply to a page's new wikitext, from the wikitext it replaces.
+        /// </summary>
+        public static string KeepUnshownStats(string oldWikitext, string newWikitext)
+        {
+            var end = newWikitext.LastIndexOf("}}", StringComparison.Ordinal);
+            if (end < 0)
+            {
+                return newWikitext;
+            }
+
+            var kept = new StringBuilder();
+            foreach (var key in UnshownStats)
+            {
+                var value = ReadField(oldWikitext, key);
+                if (value.Length > 0)
+                {
+                    AppendField(kept, key, value);
+                }
+            }
+            return newWikitext.Insert(end, kept.ToString());
+        }
+
+        private static string BuildWikitext(string content, string statsTable, string pageName)
+        {
+            // A pet's stats stand in a table of their own inside the mob's.
+            var rowsStart = statsTable.IndexOf('>') + 1;
+            statsTable = RemoveElements(statsTable.Substring(rowsStart), TableStartRegex);
+
             var name = string.Empty;
             var stats = new List<KeyValuePair<string, string>>();
             foreach (Match row in RowRegex.Matches(statsTable))
@@ -138,7 +199,7 @@ namespace EQToolShared.P99Wiki
                 // The Namedmobpage template shows HP_regen beside HP and attack_speed beside attacks
                 // per round, in "ddb" spans: "HP: 39 (0)", "Attacks per round: 1 (100%)".
                 var extra = DdbRegex.Match(valueHtml);
-                var extraText = extra.Success ? ToText(extra.Groups[1].Value).Trim('(', ')', ' ') : string.Empty;
+                var extraText = extra.Success ? RemoveParentheses(ToText(extra.Groups[1].Value)) : string.Empty;
                 if (extraText.Length > 0 && key == "HP")
                 {
                     stats.Add(new KeyValuePair<string, string>("HP_regen", extraText));
@@ -153,6 +214,9 @@ namespace EQToolShared.P99Wiki
             var wikitext = new StringBuilder("{{Namedmobpage\n");
             AppendField(wikitext, "imagefilename", ReadImageFileName(content));
             AppendField(wikitext, "name", name);
+            // Not a Namedmobpage field: the page to link to, which the in-game name does not always lead to
+            // ("a faerie dragon" is A_Faerie_Dragon). Older pigparse versions ignore it.
+            AppendField(wikitext, "wiki_page", pageName);
             foreach (var stat in stats)
             {
                 AppendField(wikitext, stat.Key, stat.Value);
@@ -165,6 +229,14 @@ namespace EQToolShared.P99Wiki
             return wikitext.ToString();
         }
 
+        // Only the pair the template adds: "(62% (83%?))" is 62% (83%?).
+        private static string RemoveParentheses(string text)
+        {
+            return text.StartsWith("(", StringComparison.Ordinal) && text.EndsWith(")", StringComparison.Ordinal)
+                ? text.Substring(1, text.Length - 2).Trim()
+                : text;
+        }
+
         private static string ToStatKey(string label)
         {
             return StatKeys.TryGetValue(label, out var key) ? key : SpacesRegex.Replace(label, "_").ToLowerInvariant();
@@ -174,10 +246,9 @@ namespace EQToolShared.P99Wiki
         // for the wiki link and the price lookup, and ignores the rest of the line.
         private static string ToLootLine(string listItem)
         {
-            var html = RemoveElements(listItem, TooltipStartRegex);
-            var rarity = RarityRegex.Match(html);
+            var rarity = RarityRegex.Match(listItem);
             var rarityText = rarity.Success ? " " + ToText(rarity.Groups[1].Value) : string.Empty;
-            html = DdbRegex.Replace(RarityRegex.Replace(html, string.Empty), string.Empty);
+            var html = DdbRegex.Replace(RarityRegex.Replace(listItem, string.Empty), string.Empty);
 
             foreach (Match link in LinkRegex.Matches(html))
             {
@@ -225,16 +296,19 @@ namespace EQToolShared.P99Wiki
 
         private static IEnumerable<string> FindDisambiguationTitles(string content, string requestedName, string pageName)
         {
-            var prefixes = new[] { requestedName, pageName?.Replace('_', ' ') }
+            var names = new[] { requestedName, pageName?.Replace('_', ' ') }
                 .Where(a => !string.IsNullOrWhiteSpace(a))
-                .Select(a => a.Trim() + " (")
+                .Select(a => a.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Match link in LinkRegex.Matches(content))
             {
                 var title = ArticleTitle(link.Groups[1].Value);
-                if (prefixes.Any(p => title.StartsWith(p, StringComparison.OrdinalIgnoreCase)) && seen.Add(title))
+                // An_undead_knight lists An Undead Knight too, which differs only in capitals. A redirect would lead back here.
+                var isVersion = names.Any(a => title.StartsWith(a + " (", StringComparison.OrdinalIgnoreCase))
+                    || (names.Contains(title, StringComparer.OrdinalIgnoreCase) && !RedirectClassRegex.IsMatch(link.Groups[1].Value));
+                if (isVersion && seen.Add(title))
                 {
                     yield return title;
                 }
@@ -251,27 +325,43 @@ namespace EQToolShared.P99Wiki
                 return string.Empty;
             }
 
-            var hrefValue = href.Groups[1].Value;
+            var hrefValue = SitePath(href.Groups[1].Value);
             if (!hrefValue.StartsWith("/", StringComparison.Ordinal) || hrefValue.StartsWith("//", StringComparison.Ordinal) || NamespaceHrefRegex.IsMatch(hrefValue))
             {
                 return string.Empty;
             }
-            return WebUtility.HtmlDecode(title.Groups[1].Value).Trim();
+
+            // MediaWiki's title for a link to a page nobody has written yet.
+            const string missingPage = " (page does not exist)";
+            var text = WebUtility.HtmlDecode(title.Groups[1].Value).Trim();
+            return text.EndsWith(missingPage, StringComparison.Ordinal) ? text.Substring(0, text.Length - missingPage.Length) : text;
+        }
+
+        // Some of the copy's pages link to its other pages by full URL, or by the name of a saved file
+        // ("Deadly_Lifetap.html"), instead of by path.
+        private static string SitePath(string href)
+        {
+            if (href.StartsWith(FuncampWikiClient.BaseUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                return href.Substring(FuncampWikiClient.BaseUrl.Length - 1);
+            }
+            var file = SavedFileHrefRegex.Match(href);
+            return file.Success ? "/" + file.Groups[1].Value : href;
         }
 
         private static string ReadImageFileName(string content)
         {
             const string prefix = "/File:";
-            var image = ImageLinkRegex.Match(content);
-            var href = image.Success ? HrefAttributeRegex.Match(image.Value) : Match.Empty;
-            if (!href.Success || !href.Groups[1].Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Empty;
-            }
-            return Uri.UnescapeDataString(WebUtility.HtmlDecode(href.Groups[1].Value.Substring(prefix.Length)));
+            // The template gives the mob's picture a title. Icons in a note above it have none.
+            var images = ImageLinkRegex.Matches(content).Cast<Match>().Select(a => a.Value).ToList();
+            var image = images.FirstOrDefault(a => TitleAttributeRegex.IsMatch(a)) ?? images.FirstOrDefault() ?? string.Empty;
+            var href = SitePath(HrefAttributeRegex.Match(image).Groups[1].Value);
+            return href.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                ? Uri.UnescapeDataString(WebUtility.HtmlDecode(href.Substring(prefix.Length)))
+                : string.Empty;
         }
 
-        // Each section heading's id (such as Known_Loot) mapped to the section's top-level list items.
+        // Each section heading's id (such as Known_Loot) mapped to the section's list items.
         private static Dictionary<string, List<string>> ReadListSections(string content)
         {
             var sections = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -289,21 +379,49 @@ namespace EQToolShared.P99Wiki
 
                 var start = heading.Index + heading.Length;
                 var end = i + 1 < headings.Count ? headings[i + 1].Index : content.Length;
-                var section = content.Substring(start, end - start);
-                var position = 0;
-                while (true)
-                {
-                    var listItem = ListItemStartRegex.Match(section, position);
-                    var element = listItem.Success ? GetElementAt(section, listItem.Index) : string.Empty;
-                    if (element.Length == 0)
-                    {
-                        break;
-                    }
-                    items.Add(element);
-                    position = listItem.Index + element.Length;
-                }
+                ReadListItems(RemoveElements(content.Substring(start, end - start), TooltipStartRegex), items);
             }
             return sections;
+        }
+
+        // Every list item, each one followed by the items of the lists inside it, as the wikitext has them.
+        private static void ReadListItems(string html, List<string> items)
+        {
+            for (var listItem = ListItemStartRegex.Match(html); listItem.Success;)
+            {
+                var element = GetListItemAt(html, listItem.Index);
+                items.Add(RemoveElements(element, ListStartRegex));
+                var nested = ListStartRegex.Match(element);
+                if (nested.Success)
+                {
+                    ReadListItems(element.Substring(nested.Index), items);
+                }
+                listItem = ListItemStartRegex.Match(html, listItem.Index + element.Length);
+            }
+        }
+
+        // The list item that begins at start. Hand-written lists may leave out </li>, so the next item or the
+        // end of the list ends it too.
+        private static string GetListItemAt(string html, int start)
+        {
+            var depth = 0;
+            for (var tag = ListTagRegex.Match(html, start + 1); tag.Success; tag = tag.NextMatch())
+            {
+                var closes = tag.Groups[1].Value == "/";
+                if (!tag.Groups[2].Value.Equals("li", StringComparison.OrdinalIgnoreCase))
+                {
+                    depth += closes ? -1 : 1;
+                    if (depth < 0)
+                    {
+                        return html.Substring(start, tag.Index - start);
+                    }
+                }
+                else if (depth == 0)
+                {
+                    return html.Substring(start, (closes ? tag.Index + tag.Length : tag.Index) - start);
+                }
+            }
+            return html.Substring(start);
         }
 
         private static string ReadPageName(string html)

@@ -420,9 +420,9 @@ namespace EQTool.ViewModels
 
                 if (!Zones.ZoneInfoMap.TryGetValue(ZoneName, out var zoneinfo))
                 {
-                    if (failedzonelogcounter == 0 || failedzonelogcounter++ % 20 == 0)
+                    if (failedzonelogcounter++ % 20 == 0)
                     {
-                        loggingService.Log($"Zone {ZoneName} Not found.", EventType.Error, activePlayer?.Player?.Server);
+                        loggingService.LogError($"Zone {ZoneName} Not found.", activePlayer?.Player?.Server);
                     }
                 }
                 PlayerLocation.ArrowLine.Visibility = Visibility.Visible;

@@ -28,10 +28,13 @@ namespace EQToolApis.Controllers
         [Route("api/eqtool/exception"), HttpPost]
         public void Update([FromBody] ExceptionRequest model)
         {
-            var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-
-            if (model?.Version != null && allowedprefix.Any(model.Version.Contains))
+            // Older versions also report starting up and opening windows, always without a message. Those are not
+            // errors and are not stored. Their failed updates are, under a type of their own.
+            if (model?.Version != null && allowedprefix.Any(model.Version.Contains)
+                && (model.EventType is null or EventType.Error or EventType.Update)
+                && !string.IsNullOrWhiteSpace(model.Message))
             {
+                var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
                 _ = dbcontext.EqToolExceptions.Add(new DB.Models.EqToolException
                 {
                     Exception = model.Message,
@@ -42,9 +45,8 @@ namespace EQToolApis.Controllers
                     BuildType = model.BuildType,
                     Server = model.Server
                 });
+                _ = dbcontext.SaveChanges();
             }
-
-            _ = dbcontext.SaveChanges();
         }
     }
 }

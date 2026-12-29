@@ -9,7 +9,8 @@ namespace EQTool.Services
     {
         private readonly HttpClient httpclient = new HttpClient();
 
-        public void Log(string message, EventType eventType, Servers? server)
+        /// <summary>Reports an error to the pigparse site. Only errors are sent, not what the player does.</summary>
+        public void LogError(string message, Servers? server)
         {
             Task.Factory.StartNew(() =>
             {
@@ -27,7 +28,7 @@ namespace EQTool.Services
                     {
                         Version = App.Version,
                         Message = message,
-                        EventType = eventType,
+                        EventType = EventType.Error,
                         BuildType = build,
                         Server = server
                     };

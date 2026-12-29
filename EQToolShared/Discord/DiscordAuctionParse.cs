@@ -218,6 +218,11 @@ namespace EQToolShared.Discord
             return input.Substring(begintrim);
         }
 
+        private static string CommaNamePlaceholder(int index)
+        {
+            return "TTTTT" + (char)('A' + index) + "TTTTT";
+        }
+
         public Auction Parse(string input)
         {
             if (string.IsNullOrWhiteSpace(input) || input.Length > 1000)
@@ -262,7 +267,11 @@ namespace EQToolShared.Discord
             }
 
             var tempstring = string.Empty;
-            input = input.Replace("Talisen, Bow of the Trailblazer", "TTTTT");//only item in game with a comma :(
+            // Commas become spaces below, so items with a comma in their name stand aside meanwhile.
+            for (var i = 0; i < MasterItemList.NamesWithComma.Length; i++)
+            {
+                input = input.Replace(MasterItemList.NamesWithComma[i], CommaNamePlaceholder(i), StringComparison.OrdinalIgnoreCase);
+            }
             for (var i = 0; i < input.Length; i++)
             {
                 if (MasterItemList.ValidChars.Contains(input[i]) || char.IsDigit(input[i]) || input[i] == ' ')
@@ -274,7 +283,10 @@ namespace EQToolShared.Discord
                     tempstring += ' ';
                 }
             }
-            tempstring = tempstring.Replace("TTTTT", "Talisen, Bow of the Trailblazer");
+            for (var i = 0; i < MasterItemList.NamesWithComma.Length; i++)
+            {
+                tempstring = tempstring.Replace(CommaNamePlaceholder(i), MasterItemList.NamesWithComma[i]);
+            }
             input = tempstring.Replace(" - ", " ");
 
             var auctiontype = IsAuctionType(input);

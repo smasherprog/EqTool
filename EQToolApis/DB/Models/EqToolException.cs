@@ -4,8 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EQToolApis.DB.Models
 {
-    // the home page counts each server's distinct addresses for the last hour, so this covers that query
-    [PrimaryKey(nameof(Id)), Index(nameof(Server), nameof(DateCreated), nameof(IpAddress))]
+    [PrimaryKey(nameof(Id))]
     public class EqToolException
     {
         public int Id { get; set; }

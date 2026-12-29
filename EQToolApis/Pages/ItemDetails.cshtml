@@ -25,6 +25,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/2.2.1/chartjs-plugin-annotation.min.js" integrity="sha512-qF3T5CaMgSRNrxzu69V3ZrYGnrbRMIqrkE+OrE01DDsYDNo8R1VrtYL8pk+fqhKxUBXQ2z+yV/irk+AbbHtBAg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <script>
+        const wikiNames = @Json.Serialize(EQToolApis.Models.EQItemImageList.WikiNames);
         let originaldata = [];
         Chart.register('chartjs-plugin-annotation');
         var bottomdev = 0;
@@ -280,8 +281,9 @@
                 if (name.indexOf('Spell:_') !== -1) {
                     imgurl = 'https://p99-item-thumbnails.s3.amazonaws.com/Spell:_Aegolism.png';
                 }
-                let p99name = data.itemName.replaceAll(' ', '_').replaceAll('Spell:_', '');
-                let p99url = 'https://p99.funcamp.net/' + p99name;
+                let p99name = (wikiNames[data.itemName.toLowerCase()] ?? data.itemName).replaceAll(' ', '_').replaceAll('Spell:_', '');
+                // Page titles are case-sensitive and always start with a capital.
+                let p99url = 'https://p99.funcamp.net/' + p99name.charAt(0).toUpperCase() + p99name.slice(1);
 
                 document.getElementById('ItemName').innerHTML = `<a href="${p99url}" target = "_blank"> <img src="${imgurl}"/> ${data.itemName} <i class="fa fa-external-link"></i></a >`;
                 document.title = data.itemName;

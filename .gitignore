@@ -49,3 +49,6 @@ working/
 # JetBrains Rider
 .idea/
 *.DotSettings.user
+
+# Saved copies of P99 wiki pages, kept only on this machine
+/WikiData/

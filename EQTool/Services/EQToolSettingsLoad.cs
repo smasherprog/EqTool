@@ -113,7 +113,7 @@ namespace EQTool.Services
                     return Load(path, counter);
                 }
 
-                loggingService.Log(e.ToString(), EventType.Error, null);
+                loggingService.LogError(e.ToString(), null);
             }
             return null;
         }
@@ -344,7 +344,6 @@ namespace EQTool.Services
             }
             catch (Exception)
             {
-                //loggingService.Log(e.ToString(), App.EventType.Error);
             }
         }
     }

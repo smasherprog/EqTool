@@ -538,8 +538,6 @@ namespace EQToolApis.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Server", "DateCreated", "IpAddress");
-
                     b.ToTable("EqToolExceptions");
                 });
 
@@ -565,6 +563,9 @@ namespace EQToolApis.Migrations
                     b.Property<string>("Data")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Name")
                         .IsRequired()

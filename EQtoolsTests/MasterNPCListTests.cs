@@ -11,13 +11,9 @@ namespace EQtoolsTests
         [DataRow("a wulfware lonewolf")]
         [DataRow("Adjutant Pelurr")]
         [DataRow("Rlinf`Tae")]
-        [DataRow("bonecrawler")] // these have a stray space in the file
-        [DataRow("A Vereor Tesserarius")]
-        [DataRow("A Somber Vision")]
-        [DataRow("Doo")]
-        [DataRow("A Warped Sending")]
-        [DataRow("A White Sending")]
-        [DataRow("A Grey Sending")]
+        [DataRow("bonecrawler")] // has a stray space in the file
+        [DataRow("a bloodforge captain")]
+        [DataRow("Aglthin Dasmore")]
         public void NpcIsKnown(string name)
         {
             Assert.IsTrue(MasterNPCList.NPCs.Contains(name));

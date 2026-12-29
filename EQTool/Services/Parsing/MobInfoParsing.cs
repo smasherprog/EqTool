@@ -89,7 +89,8 @@ namespace EQTool.Services.Parsing
             var specialcopy = new List<string>();
             foreach (var item in specials)
             {
-                var s = item.Split(',');
+                // Not at a comma inside a link: "[[Talisen, Bow of the Trailblazer]]".
+                var s = Regex.Split(item, @",(?![^\[\]{}]*(?:\]\]|\}\}))");
                 specialcopy.AddRange(s.Select(x => x.Trim()).Where(a => !string.IsNullOrWhiteSpace(a)));
             }
 
@@ -123,7 +124,8 @@ namespace EQTool.Services.Parsing
                             var model = new TestUriViewModel();
                             var diff = indexofend - (indexof + 2);
                             model.Name = item.Substring(indexof + 2, diff).Trim();
-                            model.Url = FuncampWikiClient.ToUrl(model.Name);
+                            // Without "(Faction)", "Trakanon (Faction)" would open the dragon's page.
+                            model.Url = FuncampWikiClient.ToUrl(model.Name + " (Faction)");
                             indexofend = item.IndexOf("]]");
                             if (indexofend != -1)
                             {

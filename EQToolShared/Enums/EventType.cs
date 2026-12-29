@@ -8,6 +8,7 @@
         Beta,
         Quarm
     }
+    // pigparse only reports errors now. The other values are what older versions sent, and what older rows have.
     public enum EventType
     {
         Error,

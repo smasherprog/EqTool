@@ -78,6 +78,19 @@ namespace EQtoolsTests
             Assert.AreEqual(400, item.Price);
         }
 
+        [DataTestMethod]
+        [DataRow("Fpwar auctions, 'WTS Blackstar, Mace of Night 5k, Djinni Blood 200'", "Blackstar, Mace of Night", 5000)]
+        [DataRow("Fpwar auctions, 'WTS typhoon, sword of the tidalwave 3k / Djinni Blood 200'", "Typhoon, Sword of the Tidalwave", 3000)]
+        [DataRow("Fpwar auctions, 'WTS Assassin's Boots 400 / Djinni Blood 200'", "Assassin's Boots", 400)]
+        [DataRow("Fpwar auctions, 'WTS Shimmering White Shroud 1.5k / Djinni Blood 200'", "Shimmering White Shroud", 1500)]
+        public void ItemsAddedFromTheWiki(string auction, string name, int price)
+        {
+            var result = discordAuctionParse.Parse(auction);
+            CollectionAssert.AreEquivalent(new[] { name, "Djinni Blood" }, result.Items.Select(a => a.Name).ToList());
+            Assert.AreEqual(price, result.Items.Single(a => a.Name == name).Price);
+            Assert.AreEqual(200, result.Items.Single(a => a.Name == "Djinni Blood").Price);
+        }
+
         [TestMethod]
         public void Parse4()
         {

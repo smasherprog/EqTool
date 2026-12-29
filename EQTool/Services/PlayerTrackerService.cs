@@ -106,7 +106,7 @@ namespace EQTool.Services
             }
             catch (Exception ex)
             {
-                loggingService.Log(ex.ToString(), EventType.Error, activePlayer?.Player?.Server);
+                loggingService.LogError(ex.ToString(), activePlayer?.Player?.Server);
             }
             appDispatcher.DispatchUI(() =>
             {
@@ -139,7 +139,7 @@ namespace EQTool.Services
                         }
                         catch (Exception ex)
                         {
-                            loggingService.Log(ex.ToString(), EventType.Error, activePlayer?.Player?.Server);
+                            loggingService.LogError(ex.ToString(), activePlayer?.Player?.Server);
                         }
                     });
                 }

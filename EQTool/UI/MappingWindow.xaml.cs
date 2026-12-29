@@ -32,10 +32,8 @@ namespace EQTool.UI
             PlayerTrackerService playerTrackerService,
             EQToolSettingsLoad toolSettingsLoad,
             TombstoneHandler tombstoneHandler,
-            IAppDispatcher appDispatcher, ConsoleViewModel consoleViewModel,
-            LoggingService loggingService) : base(settings.MapWindowState, toolSettingsLoad, settings, consoleViewModel)
+            IAppDispatcher appDispatcher, ConsoleViewModel consoleViewModel) : base(settings.MapWindowState, toolSettingsLoad, settings, consoleViewModel)
         {
-            loggingService.Log(string.Empty, EventType.OpenMap, activePlayer?.Player?.Server);
             this.activePlayer = activePlayer;
             this.logEvents = logEvents;
             this.playerTrackerService = playerTrackerService;

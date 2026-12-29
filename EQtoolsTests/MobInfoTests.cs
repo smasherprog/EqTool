@@ -537,6 +537,8 @@ High MR, Summons
             Assert.IsTrue(model.OpposingFactions.Any(a => a.Name == "Kromzek (100)"));
             Assert.IsTrue(model.OpposingFactions.Any(a => a.Name == "Drusella Sathir (-20)"));
             Assert.IsTrue(model.OpposingFactions.Any(a => a.Name == "Venril Sathir (-30)"));
+            // the faction's page, not the mob's
+            Assert.AreEqual("https://p99.funcamp.net/Venril_Sathir_(Faction)", model.OpposingFactions.Single(a => a.Name == "Venril Sathir (-30)").Url);
             Assert.HasCount(7, model.RelatedQuests);
             Assert.IsTrue(model.RelatedQuests.Any(a => a.Name == "Wisdom - The Long Battle"));
             Assert.IsTrue(model.RelatedQuests.Any(a => a.Url == "https://p99.funcamp.net/Wisdom_-_The_Long_Battle"));

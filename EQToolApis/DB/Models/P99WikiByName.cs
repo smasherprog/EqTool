@@ -15,5 +15,8 @@ namespace EQToolApis.DB.Models
         public string Name { get; set; } = string.Empty;
 
         public string Data { get; set; }
+
+        /// <summary>From when on a lookup tries to fetch Data again. Data is still served if that fails.</summary>
+        public DateTime ExpiresAtUtc { get; set; }
     }
 }

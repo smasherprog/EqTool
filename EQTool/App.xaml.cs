@@ -257,7 +257,6 @@ namespace EQTool
 
         private void InitStuff()
         {
-            container.Resolve<LoggingService>().Log(string.Empty, EventType.StartUp, null);
             container.Resolve<Services.LogArchiveService>().TryArchiveLogs();
 
             SettingsMenuItem = new System.Windows.Forms.ToolStripMenuItem("Settings", null, ToggleSettingsWindow);
