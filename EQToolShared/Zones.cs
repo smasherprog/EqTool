@@ -2103,7 +2103,15 @@ namespace EQToolShared
                 ShowAllMapLevels = false,
                 ZoneLevelHeight = 10,
                 NotableNPCs = new List<string>() { "Elna Kelpweaver", "Fellspine", "Helsia Mindreaver", "Mistress Latazura", "Priestess Sercema", "Shimmering Sea Spirit", "Ulth the Enraged" },
-                RespawnTime = new TimeSpan(0, 28, 0)
+                RespawnTime = new TimeSpan(0, 28, 0),
+                NpcSpawnTimes = new List<NpcSpawnTime>()
+                {
+                    new NpcSpawnTime
+                    {
+                        Name = "Fellspine",
+                        RespawnTime = new TimeSpan(0, 20, 0)
+                    }
+                }
             });
             ZoneInfoMap.Add("skyfire", new ZoneInfo
             {
@@ -2211,6 +2219,11 @@ namespace EQToolShared
                      {
                           Name = "High Shaman Phido",
                           RespawnTime = new TimeSpan(0, 22, 0)
+                     },
+                     new NpcSpawnTime
+                     {
+                          Name = "Lord Grimrot",
+                          RespawnTime = new TimeSpan(3, 12, 0)
                      },
                          new NpcSpawnTime
                      {
