@@ -299,7 +299,9 @@ namespace EQTool.ViewModels
                 foreach (var item in SpellList.Where(a => a.SpellViewModelType == SpellViewModelType.Timer).Cast<TimerViewModel>().ToList())
                 {
                     var hidespell = false;
-                    if (!item.GroupName.StartsWith(" ") && (settings.YouOnlySpells || RaidModeEnabled))
+                    // hide timers on other players; groups that aren't a name (Custom Timer, Ring War Wave 3) have
+                    // spaces in them, so IsNpc lets them through too
+                    if ((settings.YouOnlySpells || RaidModeEnabled) && item.GroupName != EQSpells.SpaceYou && !MasterNPCList.IsNpc(item.GroupName.Trim()))
                     {
                         hidespell = true;
                     }

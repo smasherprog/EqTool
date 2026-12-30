@@ -3,11 +3,13 @@ using EQTool.Models;
 using EQTool.Services;
 using EQTool.ViewModels;
 using EQTool.ViewModels.SpellWindow;
+using EQToolShared.Enums;
 using EQtoolsTests.Fakes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Visibility = System.Windows.Visibility;
 
 namespace EQtoolsTests
 {
@@ -285,6 +287,64 @@ namespace EQtoolsTests
             spellWindowViewModel.TryAdd(spell);
 
             Assert.AreEqual(" a fiery watcher", spell.GroupName);
+        }
+
+        // more than 10 groups of spells, on players and of a class that isn't yours, turns raid mode on
+        private void StartRaidMode()
+        {
+            for (var i = 0; i < 11; i++)
+            {
+                spellWindowViewModel.TryAdd(new SpellViewModel
+                {
+                    GroupName = "Raider" + (char)('a' + i),
+                    Name = "Talisman of the Tribunal",
+                    IsTargetPlayer = true,
+                    Classes = new Dictionary<PlayerClasses, int> { { PlayerClasses.Shaman, 60 } },
+                    TotalDuration = TimeSpan.FromMinutes(30),
+                    TotalRemainingDuration = TimeSpan.FromMinutes(30)
+                });
+            }
+        }
+
+        // raid mode hides what's on other players, but the mob's debuffs matter to everyone
+        [TestMethod]
+        [DataRow("a fiery watcher", Visibility.Visible)]
+        [DataRow("Zlandicar", Visibility.Visible)]
+        [DataRow("Zordak Ragefir", Visibility.Visible)] // not in the NPC list
+        [DataRow("Soandso", Visibility.Collapsed)] // a player
+        public void RaidModeShowsCallsOnMobsButNotPlayers(string target, Visibility expected)
+        {
+            StartRaidMode();
+            logParser.Push($"Elci says out of character, 'TASH -- {target}'", DateTime.Now);
+            logParser.Push($"Cannitruck says out of character, 'MALO -- {target}'", DateTime.Now);
+            logParser.Push($"Conana tells the guild, 'MALOSINI -- {target}'", DateTime.Now);
+            spellWindowViewModel.UpdateSpells(100);
+
+            Assert.IsTrue(spellWindowViewModel.RaidModeEnabled);
+            foreach (var spell in new[] { "Tashanian", "Malo", "Malosini" })
+            {
+                Assert.AreEqual(expected, Timers(spell).Single().ColumnVisibility, spell);
+            }
+        }
+
+        [TestMethod]
+        [DataRow(EQSpells.SpaceYou)]
+        [DataRow(CustomTimer.CustomerTime)]
+        [DataRow(" Ring War Wave 3")]
+        public void RaidModeKeepsTimersThatAreNotOnAPlayer(string groupName)
+        {
+            StartRaidMode();
+            spellWindowViewModel.TryAdd(new TimerViewModel
+            {
+                GroupName = groupName,
+                Name = "Some Timer",
+                TotalDuration = TimeSpan.FromMinutes(5),
+                TotalRemainingDuration = TimeSpan.FromMinutes(5)
+            });
+            spellWindowViewModel.UpdateSpells(100);
+
+            Assert.IsTrue(spellWindowViewModel.RaidModeEnabled);
+            Assert.AreEqual(Visibility.Visible, Timers("Some Timer").Single().ColumnVisibility);
         }
     }
 }

@@ -25,5 +25,15 @@ namespace EQtoolsTests
         {
             Assert.IsFalse(MasterNPCList.NPCs.Contains("You"));
         }
+
+        [TestMethod]
+        [DataRow("Zlandicar", true)] // one word, in the list
+        [DataRow("Zordak Ragefir", true)] // not in the list, but no player's name has a space
+        [DataRow("Vulak`Aerr inc", true)]
+        [DataRow("Soandso", false)]
+        public void IsNpcTellsMobsFromPlayers(string name, bool expected)
+        {
+            Assert.AreEqual(expected, MasterNPCList.IsNpc(name));
+        }
     }
 }
