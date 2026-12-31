@@ -154,13 +154,24 @@ namespace EQTool.Services.Handlers
         {
             fightHistory.Remove(e.Victim, e.TimeStamp);
             logEvents.Handle(e);
+            if (playerTrackerService.IsPlayer(e.Victim))
+            {
+                return;
+            }
+
+            _ = spells.AllSpells.TryGetValue("Disease Cloud", out var spell);
+            // before the check below, as the NPC list doesn't have every mob and all of them start this timer
+            if (activePlayer?.Player?.Zone == "southkarana" && (guess || MasterNPCList.IsNpc(e.Victim)))
+            {
+                AddQuillmaneTimer(spell);
+            }
+
             var isnpc = MasterNPCList.NPCs.Contains(e.Victim);
-            if (playerTrackerService.IsPlayer(e.Victim) || (!isnpc && !guess))
+            if (!isnpc && !guess)
             {
                 return;
             }
             var zonetimer = ZoneSpawnTimes.GetSpawnTime(e.Victim, activePlayer?.Player?.Zone);
-            _ = spells.AllSpells.TryGetValue("Disease Cloud", out var spell);
             var add = new TimerViewModel
             {
                 Name = "--Dead-- " + e.Victim,
@@ -223,6 +234,23 @@ namespace EQTool.Services.Handlers
                     spellWindowViewModel.TryAdd(add, false);
                 }
             });
+        }
+
+        // Each kill gets its own timer, so ones already running are left alone.
+        private void AddQuillmaneTimer(Spell spell)
+        {
+            var duration = TimeSpan.FromSeconds(78);
+            spellWindowViewModel.TryAdd(new TimerViewModel
+            {
+                Name = "Quillmane Timer",
+                TotalDuration = duration,
+                TotalRemainingDuration = duration,
+                Icon = spell.SpellIcon,
+                Rect = spell.Rect,
+                PercentLeft = 100,
+                GroupName = CustomTimer.CustomerTime,
+                ProgressBarColor = Brushes.LightSkyBlue
+            }, allowDuplicates: true);
         }
     }
 }

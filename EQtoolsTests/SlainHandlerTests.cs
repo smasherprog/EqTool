@@ -459,6 +459,57 @@ namespace EQtoolsTests
             Assert.DoesNotContain(timer, spellWindowViewModel.SpellList);
         }
 
+        private List<TimerViewModel> QuillmaneTimers => spellWindowViewModel.SpellList.OfType<TimerViewModel>().Where(a => a.Name == "Quillmane Timer").ToList();
+
+        [TestMethod]
+        [DataRow("You have slain a treant!")]
+        [DataRow("a treant has been slain by Robobard!")]
+        [DataRow("a treant died.")]
+        [DataRow("You have slain Quillmane!")]
+        [DataRow("You have slain a mob missing from the list!")]
+        [DataRow(Exp)] // the slain message wasn't seen
+        public void SouthKaranaKillStartsQuillmaneTimer(string line)
+        {
+            logParser.Push("You have entered Southern Plains of Karana.", DateTime.Now);
+            logParser.Push(line, DateTime.Now);
+            logParser.Push("Lilrez begins to cast a spell.", DateTime.Now);
+
+            var timer = QuillmaneTimers.Single();
+            Assert.AreEqual(CustomTimer.CustomerTime, timer.GroupName);
+            Assert.AreEqual(78, timer.TotalDuration.TotalSeconds);
+            Assert.AreEqual(78, timer.TotalRemainingDuration.TotalSeconds, 1);
+        }
+
+        [TestMethod]
+        public void EverySouthKaranaKillStartsItsOwnQuillmaneTimer()
+        {
+            player.Player.Zone = "southkarana";
+            logParser.Push("You have slain a treant!", DateTime.Now);
+            logParser.Push(Faction1, DateTime.Now);
+            logParser.Push(Exp, DateTime.Now);
+            spellWindowViewModel.UpdateSpells(30000);
+            logParser.Push("You have slain a treant!", DateTime.Now);
+            logParser.Push("You have slain a lion!", DateTime.Now);
+
+            CollectionAssert.AreEqual(new[] { 48.0, 78.0, 78.0 }, QuillmaneTimers.Select(a => a.TotalRemainingDuration.TotalSeconds).ToArray());
+
+            spellWindowViewModel.UpdateSpells(48000);
+            Assert.HasCount(2, QuillmaneTimers);
+        }
+
+        [TestMethod]
+        [DataRow("southkarana", "Robobard has been slain by a treant!")]
+        [DataRow("southkarana", "You have been slain by a treant!")]
+        [DataRow("northkarana", "You have slain a treant!")]
+        public void NoQuillmaneTimerForPlayerDeathsOrOtherZones(string zone, string line)
+        {
+            player.Player.Zone = zone;
+            logParser.Push(line, DateTime.Now);
+            logParser.Push("Lilrez begins to cast a spell.", DateTime.Now);
+
+            Assert.IsEmpty(QuillmaneTimers);
+        }
+
         [TestMethod]
         public void SlainNeriakTest()
         {
