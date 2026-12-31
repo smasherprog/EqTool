@@ -67,7 +67,7 @@ namespace EQTool.Services.Handlers
                 EndKill(e);
             }
 
-            if (e.Line == LostTargetMessage && IsInSouthKarana)
+            if (e.Line == LostTargetMessage && UsesQuillmaneTimers)
             {
                 AddQuillmaneTimer();
                 lostTargetTime = e.TimeStamp;
@@ -174,7 +174,7 @@ namespace EQTool.Services.Handlers
             }
 
             // before the check below, as the NPC list doesn't have every mob and all of them start this timer
-            if (IsInSouthKarana && (guess || MasterNPCList.IsNpc(e.Victim)))
+            if (UsesQuillmaneTimers && (guess || MasterNPCList.IsNpc(e.Victim)))
             {
                 // if this kill is why you lost your target, that has already started its timer
                 if (lostTargetTime == null || (e.TimeStamp - lostTargetTime.Value).Duration() > TimeSpan.FromSeconds(1))
@@ -255,7 +255,9 @@ namespace EQTool.Services.Handlers
             });
         }
 
-        private bool IsInSouthKarana => activePlayer?.Player?.Zone == "southkarana";
+        private const int QuillmaneTimerMinLevel = 45;
+
+        private bool UsesQuillmaneTimers => activePlayer?.Player?.Zone == "southkarana" && activePlayer.Player.Level >= QuillmaneTimerMinLevel;
 
         // Each kill gets its own timer, so ones already running are left alone.
         private void AddQuillmaneTimer()

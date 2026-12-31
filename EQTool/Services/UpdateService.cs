@@ -6,6 +6,8 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -71,6 +73,172 @@ namespace EQTool.Services
         }
 
         private const string programName = "EQTool.exe";
+        private const string newVersionFolderName = "NewVersion";
+        private static bool permissionMessageShown = false;
+
+        // Deletes a directory, clearing read-only flags and retrying in case something briefly has it open.
+        internal static bool TryDeleteDirectory(string directory, out Exception error)
+        {
+            error = null;
+            for (var i = 0; i < 3; i++)
+            {
+                if (i > 0)
+                {
+                    Thread.Sleep(500);
+                }
+                try
+                {
+                    var info = new DirectoryInfo(directory);
+                    if (!info.Exists)
+                    {
+                        return true;
+                    }
+                    ClearReadOnly(info);
+                    info.Delete(true);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            }
+            return false;
+        }
+
+        private static void ClearReadOnly(DirectoryInfo directory)
+        {
+            directory.Attributes &= ~FileAttributes.ReadOnly;
+            var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+            foreach (var item in directory.EnumerateFileSystemInfos("*", options))
+            {
+                if (item.Attributes.HasFlag(FileAttributes.ReadOnly))
+                {
+                    item.Attributes &= ~FileAttributes.ReadOnly;
+                }
+            }
+        }
+
+        // Returns a directory that doesn't exist yet to extract the update into. A leftover folder that
+        // can't be deleted must not block the update, so a new name is used instead. It has to be directly
+        // inside baseDirectory, as the new version copies itself to its parent directory.
+        internal static string GetNewVersionDirectory(string baseDirectory, LoggingService loggingService = null)
+        {
+            var directory = Paths.Combine(baseDirectory, newVersionFolderName);
+            // Has to be read first, as trying to delete the folder clears the read-only flag and empties it.
+            var wasReadOnly = IsReadOnly(directory);
+            var state = DescribeDirectory(directory);
+            if (TryDeleteDirectory(directory, out var error))
+            {
+                if (wasReadOnly)
+                {
+                    var message = $"Leftover update folder was read-only, cleared it and deleted the folder. {state}";
+                    LogToFile(message);
+                    loggingService?.LogError(message, null);
+                }
+                return directory;
+            }
+            LogToFile($"Could not delete {directory}, using a different folder. {state}{Environment.NewLine}{DescribePermissions(directory)}{Environment.NewLine}{error}");
+            loggingService?.LogError($"Could not delete leftover update folder, using a different folder. {state} {error}", null);
+            return Paths.Combine(baseDirectory, $"{newVersionFolderName}-{Guid.NewGuid():N}");
+        }
+
+        private static bool IsReadOnly(string directory)
+        {
+            try
+            {
+                var info = new DirectoryInfo(directory);
+                return info.Exists && info.Attributes.HasFlag(FileAttributes.ReadOnly);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Facts that help tell why a folder can't be deleted. This is sent to the pigparse site, so it must
+        // not contain account names.
+        internal static string DescribeDirectory(string directory)
+        {
+            try
+            {
+                var info = new DirectoryInfo(directory);
+                if (!info.Exists)
+                {
+                    return "Folder does not exist.";
+                }
+                var drive = new DriveInfo(info.Root.FullName);
+                using (var user = WindowsIdentity.GetCurrent())
+                {
+                    var owner = info.GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier));
+                    var isAdmin = new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator);
+                    return $"Attributes: {info.Attributes}. Items: {info.GetFileSystemInfos().Length}. Owned by current user: {user.User.Equals(owner)}. Running as admin: {isAdmin}. Drive: {drive.DriveType} {drive.DriveFormat}.";
+                }
+            }
+            catch (Exception ex)
+            {
+                return $"Could not read folder details: {ex.GetType().Name}.";
+            }
+        }
+
+        // Contains account names, so only write this to the local log file.
+        private static string DescribePermissions(string directory)
+        {
+            try
+            {
+                var security = new DirectoryInfo(directory).GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+                var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier))
+                    .Cast<FileSystemAccessRule>()
+                    .Select(a => $"{a.AccessControlType} {AccountName(a.IdentityReference)}: {a.FileSystemRights}");
+                return $"Owner: {AccountName(security.GetOwner(typeof(SecurityIdentifier)))}. Permissions: {string.Join("; ", rules)}";
+            }
+            catch (Exception ex)
+            {
+                return $"Could not read permissions: {ex.Message}";
+            }
+        }
+
+        private static string AccountName(IdentityReference account)
+        {
+            try
+            {
+                return account.Translate(typeof(NTAccount)).Value;
+            }
+            catch
+            {
+                // An account from another computer or an older Windows install has no name here, only an id.
+                return $"unknown account {account?.Value}";
+            }
+        }
+
+        internal static void DeleteOldFiles(string baseDirectory)
+        {
+            try
+            {
+                var directories = Directory.GetDirectories(baseDirectory, newVersionFolderName + "-*")
+                    .Append(Paths.Combine(baseDirectory, newVersionFolderName));
+                foreach (var directory in directories)
+                {
+                    if (!TryDeleteDirectory(directory, out var error))
+                    {
+                        LogToFile($"Could not delete {directory} after updating. {error}");
+                    }
+                }
+                File.Delete(Paths.Combine(baseDirectory, "EqTool.zip"));
+            }
+            catch (Exception ex)
+            {
+                LogToFile($"Could not clean up after updating. {ex}");
+            }
+        }
+
+        private static void LogToFile(string message)
+        {
+            try
+            {
+                File.AppendAllText(Paths.InExecutableDirectory("Errors.txt"), $"{DateTime.Now} {message}{Environment.NewLine}");
+            }
+            catch { }
+        }
 
         private static string VersionNumber(string version)
         {
@@ -100,13 +268,7 @@ namespace EQTool.Services
                 }
                 else if (parameter.Contains("pong"))
                 {
-                    try
-                    {
-                        var sourceDirectory = Paths.ExecutableDirectory();
-                        System.IO.Directory.Delete(Paths.Combine(sourceDirectory, "NewVersion"), true);
-                        System.IO.File.Delete(Paths.Combine(sourceDirectory, "EqTool.zip"));
-                    }
-                    catch { }
+                    DeleteOldFiles(Paths.ExecutableDirectory());
                     return UpdateStatus.OldFilesDeleted;
                 }
             }
@@ -162,11 +324,7 @@ namespace EQTool.Services
                     {
                         (App.Current as App).ShowBalloonTip(3000, "Downloading PigParse Update", "This might take a few seconds . . .", System.Windows.Forms.ToolTipIcon.Info);
                     });
-                    var newVersionDir = Paths.InExecutableDirectory("NewVersion");
-                    if (System.IO.Directory.Exists(newVersionDir))
-                    {
-                        System.IO.Directory.Delete(newVersionDir, true);
-                    }
+                    var newVersionDir = GetNewVersionDirectory(Paths.ExecutableDirectory(), loggingService);
                     var fileBytes = App.httpclient.GetByteArrayAsync(downloadurl).Result;
                     var filename = Path.GetFileName(downloadurl);
                     if (filename.EndsWith(".zip"))
@@ -196,22 +354,24 @@ namespace EQTool.Services
             }
             catch (Exception ex)
             {
-                if (ex.ToString().Contains("Access to the path 'NewVersion' is denied."))
+                if (ex is UnauthorizedAccessException && (firstRun || !permissionMessageShown))
                 {
+                    // Shown once for background checks, so the messages don't pile up while the player is away.
+                    permissionMessageShown = true;
                     appDispatcher?.DispatchUI(() =>
                     {
-                        MessageBox.Show("PigParse Update Failed", "There was a permission issue with the currently install location. Please move Pigparse to a different directory!", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show("There was a permission issue with the current install location. Please move PigParse to a different directory!", "PigParse Update Failed", MessageBoxButton.OK, MessageBoxImage.Error);
                     });
                 }
                 else if (firstRun)
                 {
                     appDispatcher?.DispatchUI(() =>
                     {
-                        MessageBox.Show("PigParse Update Failed", "There was a problem updating pigparse, please check github for the latest update!", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show("There was a problem updating PigParse, please check GitHub for the latest update!", "PigParse Update Failed", MessageBoxButton.OK, MessageBoxImage.Error);
                     });
                 }
                 loggingService?.LogError($"Update failed {ex}", null);
-                File.AppendAllText("Errors.txt", ex.ToString());
+                LogToFile($"Update failed {ex}");
             }
         }
     }

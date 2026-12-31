@@ -547,6 +547,23 @@ namespace EQtoolsTests
         }
 
         [TestMethod]
+        [DataRow(1, 0)]
+        [DataRow(44, 0)]
+        [DataRow(45, 1)]
+        [DataRow(60, 1)]
+        public void QuillmaneTimerNeedsLevel45(int level, int timers)
+        {
+            player.Player.Zone = "southkarana";
+            player.Player.Level = level;
+            var time = new DateTime(2026, 12, 30, 17, 30, 1);
+            logParser.Push("You have slain a treant!", time);
+            Assert.HasCount(timers, QuillmaneTimers);
+
+            logParser.Push(LostTarget, time.AddSeconds(10));
+            Assert.HasCount(timers * 2, QuillmaneTimers);
+        }
+
+        [TestMethod]
         public void SlainNeriakTest()
         {
             logEvents.ConfirmedDeathEvent += (a, e) =>
