@@ -33,6 +33,12 @@ namespace EQTool.Services.Handlers
         private bool ExpMessage = false;
         private int LineNumber = -100;//just some value that can never exist
         private bool AlreadyEmitted = false;
+        private DateTime LastMessageTime;
+
+        // When your target dies, this is logged just before its slain message. It's also logged when the
+        // target goes out of range, or dies without a slain message.
+        private const string LostTargetMessage = "You have lost your target.";
+        private DateTime? lostTargetTime = null;
 
         public SlainHandler(
             PlayerTrackerService playerTrackerService,
@@ -60,6 +66,12 @@ namespace EQTool.Services.Handlers
             {
                 EndKill(e);
             }
+
+            if (e.Line == LostTargetMessage && IsInSouthKarana)
+            {
+                AddQuillmaneTimer();
+                lostTargetTime = e.TimeStamp;
+            }
         }
 
         private void LogEvents_PayerChangedEvent(object sender, BeforePlayerChangedEvent e)
@@ -86,7 +98,7 @@ namespace EQTool.Services.Handlers
                     Victim = ExpMessage ? "Exp Slain" : "Faction Slain",
                     Line = e.Line,
                     LineCounter = e.LineCounter,
-                    TimeStamp = e.TimeStamp,
+                    TimeStamp = LastMessageTime,
                     IsTest = e.IsTest,
                 }, true);
             }
@@ -101,6 +113,7 @@ namespace EQTool.Services.Handlers
             }
             ExpMessage = true;
             LineNumber = e.LineCounter;
+            LastMessageTime = e.TimeStamp;
         }
 
         private void LogEvents_FactionEvent(object sender, FactionEvent e)
@@ -111,6 +124,7 @@ namespace EQTool.Services.Handlers
             }
             FactionMessages.Add(e.Line);
             LineNumber = e.LineCounter;
+            LastMessageTime = e.TimeStamp;
         }
 
         private void LogEvents_SlainEvent(object sender, SlainEvent e)
@@ -159,11 +173,15 @@ namespace EQTool.Services.Handlers
                 return;
             }
 
-            _ = spells.AllSpells.TryGetValue("Disease Cloud", out var spell);
             // before the check below, as the NPC list doesn't have every mob and all of them start this timer
-            if (activePlayer?.Player?.Zone == "southkarana" && (guess || MasterNPCList.IsNpc(e.Victim)))
+            if (IsInSouthKarana && (guess || MasterNPCList.IsNpc(e.Victim)))
             {
-                AddQuillmaneTimer(spell);
+                // if this kill is why you lost your target, that has already started its timer
+                if (lostTargetTime == null || (e.TimeStamp - lostTargetTime.Value).Duration() > TimeSpan.FromSeconds(1))
+                {
+                    AddQuillmaneTimer();
+                }
+                lostTargetTime = null;
             }
 
             var isnpc = MasterNPCList.NPCs.Contains(e.Victim);
@@ -172,6 +190,7 @@ namespace EQTool.Services.Handlers
                 return;
             }
             var zonetimer = ZoneSpawnTimes.GetSpawnTime(e.Victim, activePlayer?.Player?.Zone);
+            _ = spells.AllSpells.TryGetValue("Disease Cloud", out var spell);
             var add = new TimerViewModel
             {
                 Name = "--Dead-- " + e.Victim,
@@ -236,9 +255,12 @@ namespace EQTool.Services.Handlers
             });
         }
 
+        private bool IsInSouthKarana => activePlayer?.Player?.Zone == "southkarana";
+
         // Each kill gets its own timer, so ones already running are left alone.
-        private void AddQuillmaneTimer(Spell spell)
+        private void AddQuillmaneTimer()
         {
+            _ = spells.AllSpells.TryGetValue("Disease Cloud", out var spell);
             var duration = TimeSpan.FromSeconds(78);
             spellWindowViewModel.TryAdd(new TimerViewModel
             {

@@ -497,7 +497,43 @@ namespace EQtoolsTests
             Assert.HasCount(2, QuillmaneTimers);
         }
 
+        private const string LostTarget = "You have lost your target.";
+
         [TestMethod]
+        [DataRow(1, LostTarget)]
+        [DataRow(1, LostTarget, "You pierce a mist wolf for 25 points of damage.", "You have slain a mist wolf!")]
+        [DataRow(1, LostTarget, "You slash an escaped Splitpaw gnoll for 36 points of damage.", "You have slain an escaped Splitpaw gnoll!", Faction1, Faction2, Exp)]
+        [DataRow(1, LostTarget, "a mist wolf has been slain by Robobard!", Exp)]
+        [DataRow(1, LostTarget, Faction1, Exp)] // the slain message wasn't seen
+        [DataRow(2, LostTarget, "You have slain a mist wolf!", "You have slain a lion!")]
+        [DataRow(2, LostTarget, "You have slain a mist wolf!", Exp, LostTarget, "You have slain a mist wolf!", Exp)]
+        public void LosingYourTargetInSouthKaranaStartsOneQuillmaneTimerPerMob(int timers, params string[] lines)
+        {
+            player.Player.Zone = "southkarana";
+            var time = new DateTime(2026, 12, 30, 17, 30, 1);
+            foreach (var line in lines)
+            {
+                logParser.Push(line, time);
+            }
+            logParser.Push("Lilrez begins to cast a spell.", time.AddSeconds(10));
+
+            Assert.HasCount(timers, QuillmaneTimers);
+            Assert.IsTrue(QuillmaneTimers.All(a => a.TotalDuration.TotalSeconds == 78 && a.GroupName == CustomTimer.CustomerTime));
+        }
+
+        [TestMethod]
+        public void KillLongAfterLosingYourTargetStartsItsOwnQuillmaneTimer()
+        {
+            player.Player.Zone = "southkarana";
+            var time = new DateTime(2026, 12, 30, 17, 30, 1);
+            logParser.Push(LostTarget, time);
+            logParser.Push("You have slain a mist wolf!", time.AddSeconds(5));
+
+            Assert.HasCount(2, QuillmaneTimers);
+        }
+
+        [TestMethod]
+        [DataRow("northkarana", LostTarget)]
         [DataRow("southkarana", "Robobard has been slain by a treant!")]
         [DataRow("southkarana", "You have been slain by a treant!")]
         [DataRow("northkarana", "You have slain a treant!")]
