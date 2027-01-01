@@ -457,6 +457,7 @@ namespace EQTool.ViewModels
                     match.IsGroupedBySpell = true;
                 }
                 UseExistingGroupCasing(match);
+                ApplyColorOverride(match);
 
                 if (overWrite)
                 {
@@ -484,6 +485,7 @@ namespace EQTool.ViewModels
                 }
                 else
                 {
+                    ApplyColorOverride(match);
                     SpellList.Add(match);
                 }
             });
@@ -499,6 +501,25 @@ namespace EQTool.ViewModels
                     item.TotalRemainingDuration = TimeSpan.FromTicks(match.TotalDuration.Ticks);
                 }
                 SpellList.Add(match);
+            });
+        }
+
+        private void ApplyColorOverride(BaseTriggerViewModel row)
+        {
+            row.ColorOverride = row.SpellName == null
+                ? null
+                : settings.SpellColors.FirstOrDefault(a => string.Equals(a.SpellName, row.SpellName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Call after changing the SpellColors setting, to recolor the rows already showing.
+        public void RefreshSpellColors()
+        {
+            appDispatcher.DispatchUI(() =>
+            {
+                foreach (var row in SpellList)
+                {
+                    ApplyColorOverride(row);
+                }
             });
         }
 
@@ -520,6 +541,7 @@ namespace EQTool.ViewModels
             appDispatcher.DispatchUI(() =>
             {
                 UseExistingGroupCasing(match);
+                ApplyColorOverride(match);
                 if (!allowDuplicates)
                 {
                     var existing = SpellList.FirstOrDefault(a => a.SpellViewModelType == SpellViewModelType.Timer &&
@@ -582,12 +604,14 @@ namespace EQTool.ViewModels
                             SpellType = match.SpellType,
                             GroupName = EQSpells.SpaceYou,
                             Name = match.name,
+                            SpellName = match.name,
                             Rect = match.Rect,
                             Icon = match.SpellIcon,
                             Classes = match.Classes,
                             TotalDuration = spellduration,
                             TotalRemainingDuration = TimeSpan.FromSeconds(savedspellduration)
                         };
+                        ApplyColorOverride(uispell);
                         SpellList.Add(uispell);
                     }
                 }

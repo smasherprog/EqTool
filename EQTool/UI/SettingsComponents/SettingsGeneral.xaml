@@ -489,6 +489,8 @@
             </Grid>
         </TabItem>
 
+        <TabItem Header="Spells" x:Name="SpellsTab"/>
+
         <TabItem Header="Characters">
             <Grid x:Name="CharactersTabRoot" Grid.IsSharedSizeScope="True">
                 <Grid.ColumnDefinitions>

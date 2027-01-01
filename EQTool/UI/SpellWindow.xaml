@@ -52,14 +52,15 @@
                       VirtualizingPanel.VirtualizationMode="Recycling" Grid.Row="1" Background="Transparent">
                 <ListView.Resources>
                     <DataTemplate DataType="{x:Type vm:TimerViewModel}">
-                        <Grid Visibility="{Binding ColumnVisibility}">
+                        <Grid Visibility="{Binding ColumnVisibility}" TextElement.Foreground="{Binding TextBrush}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <ProgressBar Grid.Column="0" Grid.ColumnSpan="2" Value="{Binding PercentLeft}" Maximum="100"  Foreground="{Binding ProgressBarColor}">
+                            <ProgressBar Grid.Column="0" Grid.ColumnSpan="2" Value="{Binding PercentLeft}" Maximum="100"  Foreground="{Binding BarBrush}">
                                 <ProgressBar.Style>
                                     <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                        <Setter Property="Background" Value="{Binding EmptyBarBrush}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsExpired}" Value="True">
                                                 <Setter Property="Background" Value="IndianRed"/>
@@ -85,13 +86,13 @@
                         </Grid>
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type vm:CounterViewModel}">
-                        <Grid Visibility="{Binding ColumnVisibility}">
+                        <Grid Visibility="{Binding ColumnVisibility}" TextElement.Foreground="{Binding TextBrush}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="6*"/>
                                 <ColumnDefinition Width="4*"/>
                                 <ColumnDefinition Width="1*"/>
                             </Grid.ColumnDefinitions>
-                            <ProgressBar Grid.Column="0" Grid.ColumnSpan="3" Value="100" Maximum="100" Foreground="{Binding ProgressBarColor}"  />
+                            <ProgressBar Grid.Column="0" Grid.ColumnSpan="3" Value="100" Maximum="100" Foreground="{Binding BarBrush}"  />
                             <StackPanel Orientation="Horizontal" Grid.Column="0" >
                                 <Image Height="{DynamicResource GlobalFontSize}" Width="{DynamicResource GlobalFontSize}" IsEnabled="{Binding HasIcon}">
                                     <Image.Source>
@@ -132,12 +133,12 @@
                         </Grid>
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type vm:SpellViewModel}">
-                        <Grid Visibility="{Binding ColumnVisibility}">
+                        <Grid Visibility="{Binding ColumnVisibility}" TextElement.Foreground="{Binding TextBrush}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <ProgressBar Grid.Column="0" Grid.ColumnSpan="2"  Value="{Binding PercentLeft}"  Maximum="100"  Foreground="{Binding ProgressBarColor}"  />
+                            <ProgressBar Grid.Column="0" Grid.ColumnSpan="2"  Value="{Binding PercentLeft}"  Maximum="100"  Foreground="{Binding BarBrush}" Background="{Binding EmptyBarBrush}"  />
                             <StackPanel Orientation="Horizontal" Grid.Column="0" >
                                 <Image Height="{DynamicResource GlobalFontSize}" Width="{DynamicResource GlobalFontSize}" IsEnabled="{Binding HasIcon}">
                                     <Image.Source>

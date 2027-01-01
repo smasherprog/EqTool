@@ -19,7 +19,8 @@ namespace EQTool.Models
         {
             get
             {
-                if (_croppedIcon == null && SpellIcon?.Icon != null)
+                // a spell with icon -1 has a Rect outside the sheet, which can't be cropped
+                if (_croppedIcon == null && SpellIcon?.Icon != null && Rect.X >= 0 && Rect.Y >= 0)
                 {
                     var cropped = new System.Windows.Media.Imaging.CroppedBitmap(SpellIcon.Icon, Rect);
                     cropped.Freeze();

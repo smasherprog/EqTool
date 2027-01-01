@@ -148,6 +148,11 @@ namespace EQTool.Services
             return level.Value;
         }
 
+        public static bool HasDuration(Spell spell)
+        {
+            return GetDuration_inSeconds(spell, null, P99Disciplines.MaxLevel) > 0;
+        }
+
         public static int GetDuration_inSeconds(Spell spell, PlayerClasses? playerClass, int? playerLevel)
         {
             var duration = spell.buffduration;
@@ -161,15 +166,15 @@ namespace EQTool.Services
                     break;
                 case 1:
                     spell_ticks = (int)Math.Ceiling(level / 2.0f);
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 2:
                     spell_ticks = (int)Math.Ceiling(level / 5.0f * 3);
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 3:
                     spell_ticks = level * 30;
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 4:
                     spell_ticks = duration == 0 ? 50 : duration;
@@ -184,23 +189,23 @@ namespace EQTool.Services
                     break;
                 case 6:
                     spell_ticks = (int)Math.Ceiling(level / 2.0f);
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 7:
                     spell_ticks = level;
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 8:
                     spell_ticks = level + 10;
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 9:
                     spell_ticks = (level * 2) + 10;
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 10:
                     spell_ticks = (level * 3) + 10;
-                    spell_ticks = Math.Min(spell_ticks, duration);
+                    spell_ticks = NoLongerThan(duration, spell_ticks);
                     break;
                 case 11:
                 case 12:
@@ -219,6 +224,12 @@ namespace EQTool.Services
             }
 
             return spell_ticks * 6;
+        }
+
+        // A maximum of 0 means there is none: Malise and Bind Sight, for example, just last longer with level.
+        private static int NoLongerThan(int maximum, int ticks)
+        {
+            return maximum == 0 ? ticks : Math.Min(ticks, maximum);
         }
     }
 }

@@ -33,6 +33,7 @@ namespace EQTool.Services.Handlers
                     PercentLeft = 100,
                     GroupName = EQSpells.SpaceYou,
                     Name = timerName,
+                    SpellName = e.SpellName,
                     Rect = spell.Rect,
                     Icon = spell.SpellIcon,
                     TotalDuration = TimeSpan.FromSeconds(durationSeconds),

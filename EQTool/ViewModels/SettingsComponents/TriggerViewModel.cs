@@ -291,7 +291,7 @@ namespace EQTool.Models
                         .Where(a => 
                         !string.IsNullOrWhiteSpace(a.name) && 
                         a.HasSpellIcon && 
-                        a.buffduration > 0 && 
+                        SpellDurations.HasDuration(a) && 
                         a.benefit_detriment == EQToolShared.Enums.SpellBenefitDetriment.Beneficial &&
                         a.Classes.Any())
                         .OrderBy(a => a.name, StringComparer.OrdinalIgnoreCase)

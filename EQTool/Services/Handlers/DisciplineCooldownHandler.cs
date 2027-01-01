@@ -34,6 +34,7 @@ namespace EQTool.Services.Handlers
                 // your own group is cleared when you change characters
                 GroupName = EQSpells.SpaceYou,
                 Name = isNamed ? $"{discCooldownEvent.DisciplineName} Cooldown" : "Discipline Cooldown",
+                SpellName = isNamed ? discCooldownEvent.DisciplineName : null,
                 Rect = spell.Rect,
                 Icon = spell.SpellIcon,
                 TotalDuration = TimeSpan.FromSeconds(discCooldownEvent.TotalTimerSeconds),

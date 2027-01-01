@@ -56,6 +56,15 @@ namespace EQTool.Services
             "Frost Shards",
             "Umbral Rot",
             "Grimling Rot",
+            "Lesser Grimling Leech",
+            "Greater Grimling Leech",
+            "Grimling Heal",
+            "Ssraeshza's Command",
+            "Curse of Sshraezha",
+            "Presence of Ssraeshza",
+            "Fury of the Vah Shir",
+            "Protection of the Vah Shir",
+            "Blessing of the Vah Shir",
             "Crystal Roar",
             "Rimebone Frost Burst",
             "Trushar's Frost",
@@ -78,6 +87,33 @@ namespace EQTool.Services
             "Aura of Resolution",
             "Refreshment"
         };
+        // The file has spells from expansions P99 doesn't have. Ids were given out in order, so these are the
+        // ones added after Velious; the ids after them are P99's own. A few Luclin spells come earlier and
+        // are in IgnoreSpells.
+        private const int FirstIdAfterVelious = 2159;
+        private const int LastIdAfterVelious = 8446;
+
+        // Spells on the P99 wiki although their ids are from after Velious. P99 also uses the "Recourse" spells
+        // (the caster's half of Kunark and Velious lifetaps) and the disciplines, whose ids are as late.
+        private readonly HashSet<string> P99SpellsWithLaterIds = new HashSet<string>()
+        {
+            "Annul Self",
+            "Everlasting Breath",
+            "Mana Shroud",
+            "Static Strike",
+            "Wave of Fire"
+        };
+        private const int FirstRecourseId = 2463;
+        private const int LastRecourseId = 2489;
+
+        private bool IsAfterVelious(SpellBase spell)
+        {
+            return spell.id >= FirstIdAfterVelious && spell.id <= LastIdAfterVelious
+                && !(spell.id >= FirstRecourseId && spell.id <= LastRecourseId)
+                && !P99SpellsWithLaterIds.Contains(spell.name)
+                && !P99Disciplines.IsDiscipline(spell.name);
+        }
+
         private readonly List<int> IgnoreIds = new List<int>()
         {
             6615
@@ -200,6 +236,11 @@ namespace EQTool.Services
                         continue;
                     }
 
+                    if (IsAfterVelious(spell))
+                    {
+                        continue;
+                    }
+
                     if (IgnoreIds.Contains(spell.id) ||
                         ignorespelltypes.Contains(spell.SpellType) ||
                         spell.name.Contains("Translocate") ||
@@ -232,21 +273,6 @@ namespace EQTool.Services
                     if (spell.name == "Pacify")
                     {
                         spell.buffduration = 35;
-                    }
-
-                    if (spell.name == "Bind Sight")
-                    {//spells file is not correct
-                        spell.buffduration = 999;
-                    }
-
-                    if (spell.name == "Wake of Tranquility")
-                    {
-                        spell.buffduration = 1000;// any number to make the duration work correctly
-                    }
-
-                    if (spell.name == "Rampage")
-                    {
-                        spell.buffduration = 1000;// any number to make the duration work correctly
                     }
 
                     if (spell.name == "LowerElement")
@@ -353,11 +379,12 @@ namespace EQTool.Services
                         }
                     }
 
+                    // the log has the misspelled name of the file's older entry
                     if (spell.name == "Maniacal Strength")
                     {
                         spell.name = "Manicial Strength";
                     }
-                    
+
                     if (spell.name == "Lay on Hands")
                     {
                         spell.recastTime = 4320000; // 72 minutes in milliseconds

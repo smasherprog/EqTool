@@ -141,7 +141,41 @@ namespace EQTool.ViewModels.SpellWindow
         public string GroupClassString => IsGroupedBySpell ? string.Empty : TargetClassString;
 
         public bool IsTargetPlayer { get; set; }
+
+        // The spell this row is for, or null when it isn't for one. Name can't be used for this: it may have
+        // "Cooldown" or a player's name added, and it swaps with GroupName when grouped by spell.
+        public string SpellName { get; set; }
+
+        // The row's default color. Spell rows show BarBrush, which the user's color for the spell replaces.
         public SolidColorBrush ProgressBarColor { get; set; } = Brushes.DarkSeaGreen;
+
+        private SpellColorOverride _ColorOverride;
+        public SpellColorOverride ColorOverride
+        {
+            get => _ColorOverride;
+            set
+            {
+                // no check for the same value: its colors may have changed
+                _ColorOverride = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasColorOverride));
+                OnPropertyChanged(nameof(BarBrush));
+                OnPropertyChanged(nameof(TextBrush));
+                OnPropertyChanged(nameof(EmptyBarBrush));
+            }
+        }
+
+        public bool HasColorOverride => _ColorOverride != null;
+        public SolidColorBrush BarBrush => TriggerColors.ToBrush(_ColorOverride?.BarColor, ProgressBarColor);
+        public static SolidColorBrush DefaultTextBrush => SystemColors.ControlTextBrush;
+        public SolidColorBrush TextBrush => TriggerColors.ToBrush(_ColorOverride?.TextColor, DefaultTextBrush);
+
+        // The part of the bar that has run down: a progress bar's usual light gray, or dark when the text
+        // is light, so the text can still be read there.
+        private static readonly SolidColorBrush LightEmptyBar = TriggerColors.ToBrush("#E6E6E6", Brushes.LightGray);
+        private static readonly SolidColorBrush DarkEmptyBar = TriggerColors.ToBrush("#404040", Brushes.DimGray);
+        public SolidColorBrush EmptyBarBrush => TriggerColors.IsLight(TextBrush.Color) ? DarkEmptyBar : LightEmptyBar;
+
         public DateTime UpdatedDateTime { get; set; } = DateTime.Now;
         public event PropertyChangedEventHandler PropertyChanged;
 

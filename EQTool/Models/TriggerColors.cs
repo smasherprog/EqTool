@@ -33,6 +33,20 @@ namespace EQTool.Models
             "HotPink",
         };
 
+        // Whether black has a higher WCAG contrast ratio against this color than white does.
+        public static bool IsLight(System.Windows.Media.Color color)
+        {
+            double Channel(double v)
+            {
+                v /= 255.0;
+                return v <= 0.03928 ? v / 12.92 : System.Math.Pow((v + 0.055) / 1.055, 2.4);
+            }
+            var luminance = (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
+            // Contrast vs white is 1.05/(L+0.05); vs black is (L+0.05)/0.05. White wins below
+            // L ≈ 0.179 (sqrt(1.05*0.05) - 0.05), black wins above it.
+            return luminance > 0.179;
+        }
+
         // Resolved-brush cache so trigger fires don't allocate a BrushConverter and re-parse
         // the color name every time. Entries are frozen so they are safe to share across
         // threads; a null entry means the name failed to parse (so it isn't retried per fire).

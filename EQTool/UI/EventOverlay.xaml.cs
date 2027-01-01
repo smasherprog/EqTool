@@ -247,21 +247,13 @@ namespace EQTool.UI
             }
         }
 
-        // Picks black or white for the countdown text drawn over a timer bar, whichever has the
-        // higher WCAG contrast ratio against the bar's fill color (white text vanishes on bright
-        // bars like White/Gold; black text vanishes on dark ones).
+        // Picks black or white for the countdown text drawn over a timer bar, whichever reads better
+        // on the bar's fill color (white text vanishes on bright bars like White/Gold; black text
+        // vanishes on dark ones).
         private static SolidColorBrush ContrastingTextBrush(Brush barBrush)
         {
             var color = (barBrush as SolidColorBrush)?.Color ?? Colors.SteelBlue;
-            double Channel(double v)
-            {
-                v /= 255.0;
-                return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
-            }
-            var luminance = (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
-            // Contrast vs white is 1.05/(L+0.05); vs black is (L+0.05)/0.05. White wins below
-            // L ≈ 0.179 (sqrt(1.05*0.05) - 0.05), black wins above it.
-            return luminance > 0.179 ? Brushes.Black : Brushes.White;
+            return TriggerColors.IsLight(color) ? Brushes.Black : Brushes.White;
         }
 
         private void RemoveTimerBarRow(TimerBarData timerdata)

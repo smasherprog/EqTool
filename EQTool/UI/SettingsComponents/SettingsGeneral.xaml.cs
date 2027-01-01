@@ -41,6 +41,7 @@ namespace EQTool.UI.SettingsComponents
         private readonly SettingsManagementViewModel settingsManagementViewModel;
         private readonly ITextToSpeach textToSpeach;
         private readonly UIFileSyncService uiFileSyncService;
+        private readonly SettingsSpells settingsSpells;
 
         public SettingsGeneral(
             LogEvents logEvents,
@@ -58,8 +59,10 @@ namespace EQTool.UI.SettingsComponents
             LogArchiveService logArchiveService,
             SettingsManagementViewModel settingsManagementViewModel,
             ITextToSpeach textToSpeach,
-            UIFileSyncService uiFileSyncService)
+            UIFileSyncService uiFileSyncService,
+            SettingsSpells settingsSpells)
         {
+            this.settingsSpells = settingsSpells;
             this.uiFileSyncService = uiFileSyncService;
             this.textToSpeach = textToSpeach;
             this.settingsManagementViewModel = settingsManagementViewModel;
@@ -78,6 +81,7 @@ namespace EQTool.UI.SettingsComponents
             InitializeComponent();
             TriggersTabRoot.DataContext = settingsManagementViewModel;
             CharactersTabRoot.DataContext = settingsManagementViewModel;
+            SpellsTab.Content = settingsSpells;
             TryCheckLoggingEnabled();
 
             try
@@ -116,6 +120,10 @@ namespace EQTool.UI.SettingsComponents
                 if ((tab.Header as string) == "UI")
                 {
                     SettingsWindowData.RefreshUIFiles();
+                }
+                else if ((tab.Header as string) == "Spells")
+                {
+                    settingsSpells.LoadSpells();
                 }
                 else if ((tab.Header as string) == "Characters")
                 {

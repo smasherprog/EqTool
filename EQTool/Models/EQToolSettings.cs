@@ -151,6 +151,13 @@ namespace EQTool.Models
         public List<Trigger> Triggers { get; set; } = new List<Trigger>();
         public List<TriggerFolder> TriggerFolders { get; set; } = new List<TriggerFolder>();
 
+        private List<SpellColorOverride> _SpellColors = new List<SpellColorOverride>();
+        public List<SpellColorOverride> SpellColors
+        {
+            get => _SpellColors;
+            set => _SpellColors = value ?? new List<SpellColorOverride>();
+        }
+
         public bool YouOnlySpells { get; set; }
         public bool ShowRandomRolls { get; set; }
         public bool SnapWindows { get; set; }

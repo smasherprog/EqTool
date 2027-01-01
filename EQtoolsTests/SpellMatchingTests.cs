@@ -582,6 +582,19 @@ namespace EQtoolsTests
             Assert.AreEqual("an Jobober", spellvm.GroupName);
         }
 
+        // the spell file gives these a duration that grows with level and no maximum
+        [TestMethod]
+        [DataRow("Malise", PlayerClasses.Magician, 60, 780)]
+        [DataRow("Malisement", PlayerClasses.Shaman, 34, 468)]
+        [DataRow("Glamour of Tunare", PlayerClasses.Druid, 53, 1014)]
+        [DataRow("Wake of Tranquility", PlayerClasses.Enchanter, 60, 420)]
+        [DataRow("Bind Sight", PlayerClasses.Enchanter, 60, 780)] // 787 and 616 seconds in P99 logs
+        [DataRow("Bind Sight", PlayerClasses.Enchanter, 46, 612)]
+        public void DurationWithoutAMaximumGrowsWithLevel(string spell, PlayerClasses playerClass, int level, int seconds)
+        {
+            Assert.AreEqual(seconds, SpellDurations.GetDuration_inSeconds(spells.AllSpells[spell], playerClass, level));
+        }
+
         [TestMethod]
         public void TestManicalStrength()
         {
@@ -597,6 +610,13 @@ namespace EQtoolsTests
             Assert.AreEqual(144, spellvm.TotalDuration.TotalMinutes);
             Assert.AreEqual(spellname, spellvm.Name);
             Assert.AreEqual("an Jobober", spellvm.GroupName);
+        }
+
+        [TestMethod]
+        public void ManicialStrengthIsSpelledAsInTheLog()
+        {
+            Assert.IsTrue(spells.YouCastSpells.ContainsKey("Manicial Strength"), "You begin casting Manicial Strength.");
+            Assert.IsTrue(spells.AllSpells.ContainsKey("Manicial Strength"), "You have finished memorizing Manicial Strength.");
         }
 
         [TestMethod]
