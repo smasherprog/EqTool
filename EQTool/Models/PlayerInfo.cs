@@ -579,25 +579,6 @@ namespace EQTool.Models
             }
         }
 
-        private bool? _BoatSchedule;
-        public bool? BoatSchedule
-        {
-            get => _BoatSchedule == null ? true : _BoatSchedule.Value;
-            set
-            {
-                if (value == null)
-                {
-                    _BoatSchedule = true;
-                }
-                else
-                {
-                    _BoatSchedule = value;
-                }
-
-                OnPropertyChanged();
-            }
-        }
-
         public Player ToPlayer()
         {
             return new Player

@@ -103,6 +103,16 @@ namespace EQTool.ViewModels
             }
         }
 
+        public bool ShowBoatSchedule
+        {
+            get => toolSettings.ShowBoatSchedule;
+            set
+            {
+                toolSettings.ShowBoatSchedule = value;
+                OnPropertyChanged();
+            }
+        }
+
         public bool ShowRing8RollTime
         {
             get => toolSettings.ShowRing8RollTime ?? true;

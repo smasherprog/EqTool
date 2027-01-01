@@ -3,15 +3,16 @@ using EQTool.Models;
 using EQTool.Services;
 using EQTool.Services.Handlers;
 using EQTool.Services.Parsing;
+using EQTool.ViewModels;
 using EQTool.ViewModels.SpellWindow;
 using EQToolShared;
 using EQToolShared.APIModels.BoatControllerModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Documents;
-using System.Windows.Media;
+using System.Windows;
 
 namespace EQtoolsTests
 {
@@ -51,6 +52,35 @@ namespace EQtoolsTests
                 Assert.AreEqual(item.Boat, boatEvent.Boat);
                 Assert.AreEqual(item.StartPoint, boatEvent.StartPoint);
             }
+        }
+
+        [TestMethod]
+        public void HidingBoatsAppliesToEveryCharacter()
+        {
+            var settings = container.Resolve<EQToolSettings>();
+            var spellWindow = container.Resolve<SpellWindowViewModel>();
+            var boats = spellWindow.SpellList.OfType<BoatViewModel>().ToList();
+            Assert.IsNotEmpty(boats);
+
+            spellWindow.UpdateSpells(100);
+            Assert.IsTrue(boats.All(a => a.ColumnVisibility == Visibility.Visible));
+
+            settings.ShowBoatSchedule = false;
+            spellWindow.UpdateSpells(100);
+            Assert.IsTrue(boats.All(a => a.ColumnVisibility == Visibility.Collapsed));
+
+            player.Player = new PlayerInfo { Name = "otherpig", Zone = "gfaydark" };
+            spellWindow.UpdateSpells(100);
+            Assert.IsTrue(boats.All(a => a.ColumnVisibility == Visibility.Collapsed));
+        }
+
+        [TestMethod]
+        public void SettingsSavedWithBoatSchedulePerCharacterStillLoad()
+        {
+            var settings = JsonConvert.DeserializeObject<EQToolSettings>(@"{ ""Players"": [ { ""Name"": ""pigy"", ""BoatSchedule"": true } ] }");
+
+            Assert.AreEqual("pigy", settings.Players.Single().Name);
+            Assert.IsTrue(settings.ShowBoatSchedule);
         }
 
         [TestMethod]

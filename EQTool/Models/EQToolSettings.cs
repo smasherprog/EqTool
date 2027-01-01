@@ -160,6 +160,7 @@ namespace EQTool.Models
 
         public bool YouOnlySpells { get; set; }
         public bool ShowRandomRolls { get; set; }
+        public bool ShowBoatSchedule { get; set; } = true;
         public bool SnapWindows { get; set; }
 
         public bool SyncUIFiles { get; set; }

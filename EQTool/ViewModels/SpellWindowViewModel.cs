@@ -335,14 +335,7 @@ namespace EQTool.ViewModels
                         }
                     }
 
-                    if (player?.BoatSchedule == false)
-                    {
-                        boat.ColumnVisibility = Visibility.Collapsed;
-                    }
-                    else
-                    {
-                        boat.ColumnVisibility = Visibility.Visible;
-                    }
+                    boat.ColumnVisibility = settings.ShowBoatSchedule ? Visibility.Visible : Visibility.Collapsed;
                 }
 
                 var d = DateTime.Now;
