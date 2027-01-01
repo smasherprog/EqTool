@@ -51,7 +51,7 @@ namespace EQtoolsTests
         public void CallsInAfterEachStunThatLeavesTimeBeforeTheRoar()
         {
             CollectionAssert.AreEqual(
-                new[] { "In 8", "Out 15", "In 20", "Out 27", "StayOut 33" },
+                new[] { "StayOut 1", "In 8", "Out 15", "In 20", "Out 27", "StayOut 33" },
                 Play(stuns: new double[] { 8, 20, 32 }, roars: new double[] { 0 }, until: 35));
         }
 
@@ -93,7 +93,7 @@ namespace EQtoolsTests
         {
             // the stun due at 13 goes unseen; the one at 20 is seen
             CollectionAssert.AreEqual(
-                new[] { "In 0", "Out 7", "In 20", "Out 27" },
+                new[] { "In 0", "Out 7", "StayOut 16.2", "In 20", "Out 27" },
                 Play(stuns: new double[] { 0, 20 }, roars: new double[] { 0 }, until: 30));
         }
 
@@ -101,8 +101,24 @@ namespace EQtoolsTests
         public void StopsWhenNothingIsSeenAnymore()
         {
             CollectionAssert.AreEqual(
-                new[] { "In 0", "Out 7", "None 32" },
+                new[] { "In 0", "Out 7", "StayOut 16.2", "None 40" },
                 Play(stuns: new double[] { 0 }, roars: new double[] { 0 }, until: 120));
+        }
+
+        [TestMethod]
+        public void StaysOutTheWholeFightWhenOnlyStunsAreSeen()
+        {
+            CollectionAssert.AreEqual(
+                new[] { "StayOut 1", "None 110" },
+                Play(stuns: new double[] { 0, 13, 26, 39, 52, 65, 78 }, roars: new double[0], until: 150));
+        }
+
+        [TestMethod]
+        public void StaysOutTheWholeFightWhenOnlyRoarsAreSeen()
+        {
+            CollectionAssert.AreEqual(
+                new[] { "StayOut 1", "None 151" },
+                Play(stuns: new double[0], roars: new double[] { 0, 37, 73, 111 }, until: 170));
         }
 
         // A fight logged on 2027-01-01, in seconds after 9:28:00: nobody following the calls would
@@ -182,12 +198,15 @@ namespace EQtoolsTests
         }
 
         [TestMethod]
-        public void SaysNothingForARoarAlone()
+        public void SaysToStayOutWhenNoStunWasSeen()
         {
             Push("You flee in terror.");
+            Tick(0.2);
+            Assert.IsTrue(handler.IsTicking, "Still waiting to see whether a stun landed along with the roar.");
             Tick(1.5);
 
-            Assert.AreEqual(0, banner.Count + spoken.Count);
+            CollectionAssert.AreEqual(new[] { "STAY OUT" }, banner);
+            CollectionAssert.AreEqual(new[] { "Stay out" }, spoken);
         }
 
         [TestMethod]

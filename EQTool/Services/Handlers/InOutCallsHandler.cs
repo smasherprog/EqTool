@@ -55,7 +55,7 @@ namespace EQTool.Services.Handlers
         private readonly List<Fight> fights = Mobs.Select(a => new Fight { Mob = a, Calls = new InOutCalls(a.Breath, a.Roar) }).ToList();
         private readonly System.Windows.Threading.DispatcherTimer ticker;
 
-        // the fight being called: the one whose breath was seen last
+        // the fight being called
         private Fight current;
         private InOutCall announced = InOutCall.None;
         private string shownText;
@@ -111,18 +111,22 @@ namespace EQTool.Services.Handlers
                     fight.IsTest = e.IsTest;
                 }
 
+                // mobs share a roar, so it doesn't take over from a fight that is going on
+                if (isBreath || current?.Calls.IsActive != true)
+                {
+                    current = fight;
+                }
                 if (isBreath)
                 {
                     fight.Calls.BreathSeen(DateTime.UtcNow);
-                    current = fight;
-                    // The call itself waits for the next tick, when every line logged along with
-                    // this one has been read.
-                    ticker.Start();
                 }
                 else
                 {
                     fight.Calls.RoarSeen(DateTime.UtcNow);
                 }
+                // The call itself waits for the next tick, when every line logged along with this
+                // one has been read.
+                ticker.Start();
             }
         }
 
@@ -201,7 +205,7 @@ namespace EQTool.Services.Handlers
                 case InOutCall.In:
                     return "In";
                 case InOutCall.StayOut:
-                    return current.Calls.IsRoarKnown ? $"Stay out, {current.Mob.Roar.Name}" : "Stay out";
+                    return current.Calls.AreBothKnown ? $"Stay out, {current.Mob.Roar.Name}" : "Stay out";
                 default:
                     return "Out";
             }

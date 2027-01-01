@@ -44,15 +44,13 @@ namespace EQTool.Services
         // one cast logs a line for each person it reaches
         private static readonly TimeSpan SameCast = TimeSpan.FromSeconds(3);
 
-        // A breath and a roar can land together in either order, so after a breath the roar gets a
+        // A breath and a roar can land together in either order, so after one of them the other gets a
         // moment to show up before STAY OUT is called, and IN can still be called that much late.
         private static readonly TimeSpan RoarWithBreath = TimeSpan.FromSeconds(1);
 
         private readonly InOutCast breath;
         private readonly InOutCast roar;
 
-        // two breaths in a row went unseen: the fight is over or too far away to call
-        private readonly TimeSpan forgetAfter;
 
         private DateTime? lastBreath;
         private DateTime? lastRoar;
@@ -62,7 +60,6 @@ namespace EQTool.Services
         {
             this.breath = breath;
             this.roar = roar;
-            forgetAfter = (breath.Recast + Lateness) * 2;
         }
 
         // whether a fight is going on, which it can be for a moment before there is a call
@@ -76,8 +73,8 @@ namespace EQTool.Services
         // what is coming next, or what the calls are waiting to see
         public string Detail { get; private set; } = string.Empty;
 
-        // whether a roar was seen recently enough to know when the next one is due
-        public bool IsRoarKnown { get; private set; }
+        // whether it is known when both are due, in which case STAY OUT is for a roar coming too soon
+        public bool AreBothKnown { get; private set; }
 
         public void BreathSeen(DateTime now)
         {
@@ -94,6 +91,7 @@ namespace EQTool.Services
             {
                 lastRoar = now;
             }
+            IsActive = true;
         }
 
         public void Reset()
@@ -107,8 +105,10 @@ namespace EQTool.Services
 
         public void Update(DateTime now)
         {
-            // a roar alone calls nothing, but it is remembered for the first breath
-            if (!lastBreath.HasValue || now - lastBreath.Value >= forgetAfter)
+            // two breaths in a row and the last roar due went unseen: the fight is over or too far away
+            var breathSeenLately = now - lastBreath < (breath.Recast + Lateness) * 2;
+            var roarSeenLately = now - lastRoar < roar.Recast + Lateness;
+            if (!breathSeenLately && !roarSeenLately)
             {
                 IsActive = false;
                 Call = InOutCall.None;
@@ -117,10 +117,10 @@ namespace EQTool.Services
 
             var nextBreath = NextDue(lastBreath, breath.Recast, now);
             var nextRoar = NextDue(lastRoar, roar.Recast, now);
-            IsRoarKnown = nextRoar.HasValue;
+            AreBothKnown = nextBreath.HasValue && nextRoar.HasValue;
 
             DateTime? safeUntil = null;
-            if (nextBreath.HasValue && nextRoar.HasValue)
+            if (AreBothKnown)
             {
                 safeUntil = (nextBreath < nextRoar ? nextBreath : nextRoar) - OutWarning;
             }
@@ -156,9 +156,11 @@ namespace EQTool.Services
                 return InOutCall.Out;
             }
 
-            if (breathCalledIn != lastBreath && now - lastBreath >= RoarWithBreath)
+            // without both timers there is no telling when it is safe, whichever one is missing
+            if (!safeUntil.HasValue || breathCalledIn != lastBreath)
             {
-                return InOutCall.StayOut;
+                var lastSeen = lastRoar == null || lastBreath > lastRoar ? lastBreath : lastRoar;
+                return now - lastSeen >= RoarWithBreath ? InOutCall.StayOut : Call;
             }
 
             return Call;
