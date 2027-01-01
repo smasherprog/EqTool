@@ -19,45 +19,58 @@ Features:
 <br/>
 <ul>
 <li>Window snapping: drag a window near another window or a screen edge and it snaps into place. Snapped windows move together as a group, and holding Shift while dragging moves one window on its own. Turn it on in Settings -> General -> Overlay Windows -> Snap windows.</li>
-<li>Added Bard Swarm Count trigger.</li>
-<li>Boat timers are build int!</li>
-<li>Full trigger system: create your own triggers with display text, text-to-speech, sounds, timers, and counters — plus a Built In library of ready-made triggers you can enable with one click.</li>
-<li>Random rolls show up in the triggers window. </li> 
-<li>See others on the map in real time. Also support for NParse map location sharing automatically if location sharing is set to everyone. </li> 
-<li>Kael faction pull timer automatically added for everyone regardless of what zone you are in. </li> 
+<li>Boat timers are built in. (Can be toggled off in settings.)</li>
+<li>Full trigger system: create your own triggers with display text, text-to-speech, sounds, timers, and counters, and organize them in folders. A trigger can fire on log text or when a spell you choose lands on you. There is also a Built In library of ready-made triggers that you can turn on or off with one click.</li>
+<li>Random rolls show up in the Triggers window. (Can be toggled off in settings.)</li>
+<li>See others on the map in real time. Choose Everyone or Guild Only in Settings -> General -> Map -> Location Share.</li>
+<li>Tombstones on the map: when you die, a tombstone marks the spot for you and the others you share your location with. It goes away when you are resurrected or after 2 hours, or right click it to delete it from your map. Use /loc so pigparse knows where you are.</li>
+<li>Tracking radius circles on the map for classes that can track. Choose whose are drawn (Everyone, Guild Only or No One) in Settings -> General -> Map.</li>
+<li>Kael faction pull timer automatically added for everyone regardless of what zone you are in. (Can be toggled off in settings.)</li>
 <li>Scout timer automatically added for everyone regardless of what zone you are in. THIS IS AN ESTIMATE! (Can be toggled off in settings.)</li>  
 <li>Ring 8 timer automatically added for everyone regardless of what zone you are in. THIS IS AN ESTIMATE! (Can be toggled off in settings.)</li>  
-<li>Ring War: when the Ring War starts, the full set of wave/round timers is automatically generated for you.</li>
+<li>Ring War: when the Ring War starts, the full set of wave/round timers, including Narandi, is automatically generated for you.</li>
+<li>Quillmane timer: at level 45 and up, every mob that dies near you in South Karana starts a 78 second Quillmane timer.</li>
 <li>Avatar of War lockout timer and Death Touch (Fright/Dread) timers are automatically tracked.</li>
-<li>Pet tracking: detects pet creation, death, reclaim, guard, follow, sit/stand, attack, and lifetap procs.</li>
-<li>Kill timer detection: When you kill a mob sometimes you miss the slain message. Now, when you miss the slain message, if you get either an exp message or a faction message a timer will appear correctly. Since it is unknown what the name of the mob is that died when you received a faction message only, the name of the timer is 'Faction Slain Guess'  and 'Experience Slain Guess'.</li> 
+<li>Pet tracking: the Mob Info window shows your pet's stats and works out its rank from how hard it hits.</li>
+<li>Kill timer detection: When you kill a mob sometimes you miss the slain message. Now, when you miss the slain message, if you get either an exp message or a faction message a timer will appear correctly. Since it is unknown what the name of the mob is that died when you received a faction message only, the name of the timer is 'Faction Slain' or 'Exp Slain'.</li> 
 <li>Detect EQ directory location instead of user required to enter it.</li> 
 <li>Detect Spells cast on others (this is a best guess as I am reading the log file so chloroplast and Regrowth of the growth have the same message)</li>
-<li>Filter spells show by class</li> 
+<li>Filter spells shown on other players by class</li> 
 <li>Remove Spells from List if "Worn off message occurs"</li> 
 <li>Mob Info Window gives details about mobs that you con in game.</li>
 <li>Automatically remove dead npc/player from the spell list.</li> 
 <li>Auto detect level and class, from spells and from disciplines!</li>
-<li>DPS is trailing 12 second average.</li>
-<li>Show fight Session data for comparisons.</li>
-<li>The following spells have counters that are automatically tracked: <br/>Mana Sieve<br/> LowerElement (Flux Staff Effect)<br/> Concussion<br/> Flame Lick<br/> Jolt<br/> Cinder Jolt<br/> Rage of Vallon<br/> Waves of the Deep Sea<br/> Anarchy<br/> Breath of the Sea<br/> Frostbite<br/> Judgment of Ice<br/> Storm Strike<br/> Shrieking Howl<br/> Static Strike<br/> Rage of Zek<br/> Blinding Luminance<br/> Flash of Light. Bard AOE resists (Chords of Dissonance, Denon's Disruptive Discord, Selo's Chords of Cessation, Selo's Assonant Strane) are also counted.</li> 
-<li><b>Built-In Trigger Library</b>: ready-made triggers organized into <b>Combat</b>, <b>Encounters</b> (per-zone folders), and <b>Utility</b> in the Triggers settings tab (marked with a gold lock). Includes: Enrage, FTE (includes Guild), Root Break, Levitate/Invis fading, Charm Break, Failed Feign, Taunt Success, Group Invite, NPC Gating, Tells You, Resists, Dragon Roar (with 36 second timer), VP Hoskar Resto (Diseased Cloud), Death Touch (Fright/Dread), Avatar of War lockout, Spell Worn Off, Zone Entry, Exp Timer, spell feedback alerts (fizzle, interrupt, out of mana, resist, and more), and 30+ raid AOE warnings with countdown timers for Temple of Veeshan, Veeshan's Peak, Skyshrine, Sebilis, Skyfire, Kael, Sol B, Permafrost, Dragon Necropolis, Plane of Growth, and more. Each can be enabled/disabled individually; their outputs and timers can be customized, and triggers you haven't edited receive fixes automatically with updates.</li>
-<li>The following Audio/Visual alerts are also available: <br/>Bard swarm/hit counts<br/> Death Loop<br/> Zlandicar in and out calls<br/> and <b>CH Chain</b></li>
-<li>Trigger editor quality of life: triggers can be restricted to a specific zone, colors are curated to stay readable on the overlay, and the Test box auto-generates a log line that fires the trigger so you can try it instantly.</li>
-<li>Timers on map for easy TOD tracking!</li>
+<li>DPS Meter window: each fight shows damage per second from the first hit to the last. All-time best, current session and last session show your best 12 second burst, so you can compare setups.</li>
+<li>The following spells have counters that are automatically tracked: <br/>Mana Sieve<br/> LowerElement (Flux Staff Effect)<br/> Concussion<br/> Flame Lick<br/> Jolt<br/> Cinder Jolt<br/> Rage of Vallon<br/> Waves of the Deep Sea<br/> Anarchy<br/> Breath of the Sea<br/> Frostbite<br/> Judgment of Ice<br/> Storm Strike<br/> Shrieking Howl<br/> Static Strike<br/> Rage of Zek<br/> Blinding Luminance<br/> Flash of Light</li> 
+<li><b>Built-In Trigger Library</b>: ready-made triggers organized into <b>Combat</b>, <b>Encounters</b> (per-zone folders), and <b>Utility</b> in the Triggers settings tab (marked with a gold lock). Each can be enabled/disabled individually; their outputs and timers can be customized, and triggers you haven't edited receive fixes automatically with updates. Includes:
+<ul>
+<li>30+ raid AOE countdown timers for Temple of Veeshan, Veeshan's Peak, Skyshrine, Sebilis, Skyfire, Sol B, Permafrost, Dragon Necropolis, Plane of Growth, Western Wastes, Dreadlands and Emerald Jungle. They start when you are hit or resist, and most also start when someone near you is hit.</li>
+<li>Enrage, Dragon Roar (with 36 second timer), VP Hoskar Resto (Diseased Cloud), Death Touch (Fright/Dread) and Avatar of War lockout.</li>
+<li>FTE (includes Guild), plus the FTE rule timers: 97% and 96% rules (Zlandicar, Dozekar, Yelinak; set for your server) and the Lodizal 5 minute rule.</li>
+<li>Debuff calls: when someone calls a Shaman Slow, Enchanter Slow, Tash, Malo or Malosini on a mob in ooc, shout or guild, it is shown, spoken and given a timer under that mob.</li>
+<li>Combat: Charm Break, Root Break, Failed Feign, Taunt Success, NPC Gating, Resists and Spell Worn Off.</li>
+<li>Utility: Tells You, Group Invite, Levitate/Invis fading, Drowning, Zone Entry and Exp Timer (off until you turn it on).</li>
+<li>Spell feedback alerts: fizzle, interrupt, out of mana, target out of range, did not take hold, and more.</li>
+</ul>
+</li>
+<li><b>Zlandicar in and out calls</b>: a banner and a voice tell you when to go IN and when to get OUT, so you don't get stunned or feared. Calls come only from Stun Breaths and Dragon Roars pigparse has seen, no matter who they hit. It only says IN after it has seen both, and if it misses either one it says STAY OUT.</li>
+<li>The following Audio/Visual alerts are also available: <br/>Bard hit counts (how many targets a bard's area song reached, resists included)<br/> Death Loop<br/> AFK Attacked (something is attacking you while EverQuest is not the active window)<br/> and <b>CH Chain</b>, with a warning when it is your turn</li>
+<li>Trigger editor quality of life: triggers can be restricted to a specific zone, you can pick any color for the text and the timer bar, the text size can be set for each message, and the Test box auto-generates a log line that fires the trigger so you can try it instantly.</li>
+<li>Spell colors: choose the background and text color of any spell in the Triggers window, for all your characters, in Settings -> Spells.</li>
+<li>Kill timers on the map for easy TOD tracking! (Can be toggled off in settings.)</li>
 <li>All P99 disciplines (melee and hybrid) show in the timers window with their P99 durations, and their cooldowns shorten with level the way P99's do. Your own also count down in the overlay until they end.</li>
 <li>Pricing information in Mob info window.</li>
 <li>Save spells cast on you when you log out so when you log back in they resume counter!</li>
-<li>Raid Mod Detection: When the program detects that you are in a raid, the triggers window gets slimmed down. It will switch to show information specific to your class. For example, if you are a cleric, it will only show buffs that clerics can cast on others and your buffs. This makes the window actually useful on raids now. When raid mode is detected, the color of the triggers window switches to red indicated it is on. There is a checkbox in the settings window to disable this functionality.</li>
+<li>Raid Mode Detection: when there are spells on more than 10 players and mobs, the Triggers window gets slimmed down. On other players, it only shows buffs that your class can cast on others. For example, if you are a cleric, it will only show cleric buffs. Your own buffs always show. This makes the window actually useful on raids. When raid mode is on, the color of the Triggers window switches to red. Click the R button in the Triggers window to turn it off or back on.</li>
 <li>Maps</li>
  <li>Automatic self update.</li>
-<li>DPS Meter window with current/last/all-time session comparisons.</li>
-<li>Real-time location sharing over the network (configurable: Everyone, Friends, Guild, or off).</li>
 <li>Per-server Friends list management that can be pushed to all of your character files.</li>
-<li>UI helpers: apply a master class UI file to all characters, and a Night Vision graphics fix (apply/revert).</li>
+<li>UI helpers: apply a master class UI file to all characters, and a Night Vision graphics fix.</li>
+<li>UI File Sync: back up your character UI files and sync them between computers. Requires logging in with Discord, and is off until you turn it on in Settings -> General.</li>
+<li>Character profiles: log in with Discord, then run /outputfile inventory in game. pigparse uploads your inventory and shows your gear, item stats, weight and bank in Settings -> Characters.</li>
 <li>Automatic log archiving when your log file grows past a configurable size.</li>
-<li>Custom Map loading: If you have a folder called     maps       this will be checked for map files first. If no map files are found, the program will fallback to the built in map files. You can add your overrides for zone files. If you are making changes, you need to clear the cache files. There is a button in the settings -> map tab to clear these. Or you can delete the cachemaps folder.</li>
-<li>Custom Timers</li>
+<li>Custom Map loading: if there is a folder called <b>maps</b> next to EQTool.exe, it is checked for map files first. If it has no files for the zone, the built in map is used.</li>
+<li>Custom Timers (see <a href="#custom-timers-pigtimers">below</a>)</li>
 </ul>
 <a href="https://youtu.be/gJvBndD36cs?si=z1HtYx3-rzvg_JTR">
   <img src="https://markdown-videos-api.jorgenkh.no/youtube/gJvBndD36cs" alt="Watch the video" width="600">
@@ -193,24 +206,24 @@ Examples:
 <h4>Why does my settings window say Configuration missing?</h4> 
 <img alt="image" src="https://user-images.githubusercontent.com/3393733/222051822-fc4b750d-2efa-4eb9-bc00-589d3cc5b781.png">
 <ul>
-<li>EQTool was unable to automatically detect your P99 install folder. You must specify it yourself!</li>
-<li>EQTool detected that eq logging is turned off. You must click enable logging. This will turn on EQ's logging which is where EQTool gets information from.</li>
+<li>pigparse was unable to automatically detect your P99 install folder. You must specify it yourself!</li>
+<li>pigparse detected that eq logging is turned off. You must click enable logging. This will turn on EQ's logging which is where pigparse gets information from.</li>
 </ul>
 
 <h4>Do I have to set my class and level?</h4> 
 <ul>
-<li>If you cast spells eqtool will automatically detect your class and level once you start casting spells.</li>
+<li>If you cast spells pigparse will automatically detect your class and level once you start casting spells.</li>
 <li>You should still enter your class and level. It helps ensure calculations on spell durations are accurate.</li>
 </ul>
 
 <h4>I only care about spells cast on me, not everyone else!</h4> 
 <ul>
-<li>Great, goto settings and make sure the box is checked; 'Only show spells that effect you'.</li> 
+<li>Great, goto Settings -> Text & Audio Alerts and make sure 'Spells Me only' is checked.</li> 
 </ul>
 
 <h4>I only want to see cleric buffs; there are too many buffs to see!</h4> 
 <ul>
-<li>Great, goto settings and make sure that cleric is the only class selected in the "Other Spells" section.</li> 
+<li>Great, goto Settings -> Text & Audio Alerts and make sure that cleric is the only class selected in the 'Class Filters' section.</li> 
 </ul>
 
 <h4>I have everything working, but i dont see my location on the map, why?</h4> 
@@ -229,12 +242,12 @@ Examples:
 
 <h4>Why do the spell effect still show for dead npcs?</h4> 
 <ul>
-<li>This program reads your log file. So, if you were too far away to see the 'slain' message, then there is no way for EQTool to know the npc is dead.</li> 
+<li>This program reads your log file. So, if you were too far away to see the 'slain' message, then there is no way for pigparse to know the npc is dead.</li> 
 </ul>
 
-<h4>Why do the see spell effects for others even though I checked the box 'Only show spells that effect you?'</h4> 
+<h4>Why do I still see spells on NPCs even though I checked 'Spells Me only'?</h4> 
 <ul>
-<li>EQTool will ALWAYS show detrimental spell effects on everyone. The reason is that EQTool CANNOT tell the difference between an NPC and a PC. This means that in order to show spell effects on NPC, like slow/tash, etc, i must show ALL detrimental spell effects on all NPS/PC alike.</li> 
+<li>'Spells Me only' hides spells on other players. Spells on NPCs, like slow and tash, always show.</li>
 </ul>
 
 <h4>How do I remove an NPC/Player from the spell list?</h4> 
@@ -248,15 +261,15 @@ Examples:
 <img alt="image" src="https://user-images.githubusercontent.com/3393733/230679391-92754265-ec66-4643-ad30-5b6e4cdd164b.png">
 <ul>
 <li>Every time a message for the enchanter Mana sieve spell is encountered, the counter is incremented.</li>
-<li>So, if you are in range of the sieve messages, you will have an accurate count in the Trigger list.</li> 
+<li>So, if you are in range of the sieve messages, you will have an accurate count in the Triggers window.</li> 
 </ul>
 
 <h4>What is this DPS session tracking?</h4>  
 <img alt="image" src="https://user-images.githubusercontent.com/3393733/230679632-732b2d60-e471-4508-bcfe-720f37ae2c35.png">
 <ul>
 <li>The first row is the saved fight data which shows all-time-best DPS, Biggest hit and Total Damage.</li>
-<li>Current Session is best DPS, Biggest hit and Total Damage, except the timeframe starts since you have logged on.</li>
-<li>Last Session is the old session data. You can use this to compare weapon swapping and differnt setups.</li>
+<li>Current Session is best DPS, Biggest hit and Total Damage, except the timeframe starts when you logged on.</li>
+<li>Last Session is the old session data. You can use this to compare weapon swapping and different setups.</li>
 </ul>
 
 <h4>Why cant I see others DPS? I only see my own!</h4>  
@@ -267,15 +280,16 @@ Examples:
 
 <h4>I messed up my triggers, how do I start over?</h4>
 <ul>
-<li>Goto General -> Reset Triggers.</li>
+<li>Goto Settings -> General -> Reset Triggers.</li>
 <li>WARNING: this deletes ALL triggers and folders (including any you created) and restores the built-in defaults.</li>
 </ul>
 
 <h4>Map timers, how do they work?</h4>  
 <ul>
-<li>Right click in the map and a menu will appear, add the time, and press add.</li>
+<li>When a mob dies near you, a kill timer is added to the map where you are standing. Use /loc so pigparse knows where that is.</li>
+<li>To turn this off, uncheck 'Map Kill timers' in Settings -> General -> Map.</li>
 <li>You can move the timer around by dragging it.</li>
-<li>You can delete the timer by right clicking over it and  clicking the delete option.</li>
+<li>You can delete the timer by right clicking over it and clicking the delete option.</li>
 <li>Timer color starts at Green and changes to Red the closer it gets to zero time remaining. Timers will last for 4 minutes after the time has expired then automatically remove themselves.</li>
 </ul>
 
