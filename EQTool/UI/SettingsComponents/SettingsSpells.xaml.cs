@@ -2,16 +2,12 @@ using EQTool.ViewModels.SettingsComponents;
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace EQTool.UI.SettingsComponents
 {
     public partial class SettingsSpells : UserControl
     {
         private readonly SettingsSpellsViewModel viewModel;
-
-        // kept between picks, so a custom color can be given to several spells
-        private int[] customColors;
 
         public SettingsSpells(SettingsSpellsViewModel viewModel)
         {
@@ -38,14 +34,14 @@ namespace EQTool.UI.SettingsComponents
         private void BarColorClicked(object sender, RoutedEventArgs e)
         {
             var row = (SpellColorViewModel)Editor.DataContext;
-            PickColor(row.Preview.BarBrush, color => viewModel.SetBarColor(row, color));
+            ((ColorSwatch)sender).PickColor(color => viewModel.SetBarColor(row, color));
             OpenEditor(row);
         }
 
         private void TextColorClicked(object sender, RoutedEventArgs e)
         {
             var row = (SpellColorViewModel)Editor.DataContext;
-            PickColor(row.Preview.TextBrush, color => viewModel.SetTextColor(row, color));
+            ((ColorSwatch)sender).PickColor(color => viewModel.SetTextColor(row, color));
             OpenEditor(row);
         }
 
@@ -66,20 +62,6 @@ namespace EQTool.UI.SettingsComponents
             Editor.DataContext = row;
             Editor.PlacementTarget = tile;
             Editor.IsOpen = tile != null;
-        }
-
-        private void PickColor(SolidColorBrush current, Action<Color> picked)
-        {
-            var start = System.Drawing.Color.FromArgb(current.Color.R, current.Color.G, current.Color.B);
-            using (var dialog = new System.Windows.Forms.ColorDialog { Color = start, CustomColors = customColors, FullOpen = true })
-            {
-                var result = dialog.ShowDialog();
-                customColors = dialog.CustomColors;
-                if (result == System.Windows.Forms.DialogResult.OK)
-                {
-                    picked(Color.FromRgb(dialog.Color.R, dialog.Color.G, dialog.Color.B));
-                }
-            }
         }
     }
 }

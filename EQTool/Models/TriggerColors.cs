@@ -3,8 +3,8 @@ using System.Windows.Media;
 
 namespace EQTool.Models
 {
-    // The set of named colors offered in the trigger editor color pickers (bar color and
-    // display-text color), plus a helper to turn a stored color name into a brush at runtime.
+    // The named colors that every color picker offers next to the full range (see ColorSwatch),
+    // plus a helper to turn a stored color into a brush at runtime.
     //
     // Timer bars and overlay/display text are drawn on a near-black background (the overlay
     // fills with ARGB 200,10,10,10), so the palette is deliberately curated rather than the full
@@ -13,8 +13,8 @@ namespace EQTool.Models
     // White and many near-duplicate pastels and near-black colors that vanished on the overlay).
     // Ordered by hue (with White first) so the picker reads as a rainbow.
     //
-    // Any color name still resolves at runtime via ToBrush (it uses BrushConverter, not this list),
-    // so triggers saved with an older color keep rendering; they just won't be pre-selected here.
+    // Colors are saved as "#AARRGGBB", which is what the picker gives. Older versions saved color
+    // names, and the built-in triggers are written with them; ToHex turns those into the same format.
     public static class TriggerColors
     {
         public static readonly List<string> Names = new List<string>
@@ -45,6 +45,12 @@ namespace EQTool.Models
             // Contrast vs white is 1.05/(L+0.05); vs black is (L+0.05)/0.05. White wins below
             // L ≈ 0.179 (sqrt(1.05*0.05) - 0.05), black wins above it.
             return luminance > 0.179;
+        }
+
+        // The color as "#AARRGGBB", or unchanged when it isn't a color.
+        public static string ToHex(string color)
+        {
+            return ToBrush(color, null)?.Color.ToString() ?? color;
         }
 
         // Resolved-brush cache so trigger fires don't allocate a BrushConverter and re-parse

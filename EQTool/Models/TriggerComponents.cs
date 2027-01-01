@@ -69,8 +69,9 @@ namespace EQTool.Models
         private string _DisplayText = string.Empty;
         public string DisplayText { get => _DisplayText; set => Set(ref _DisplayText, value); }
 
-        private string _DisplayTextColor = "Red";
-        public string DisplayTextColor { get => _DisplayTextColor; set => Set(ref _DisplayTextColor, value); }
+        // ToHex converts the color names that older versions saved
+        private string _DisplayTextColor = TriggerColors.ToHex("Red");
+        public string DisplayTextColor { get => _DisplayTextColor; set => Set(ref _DisplayTextColor, TriggerColors.ToHex(value)); }
 
 
         public const int DefaultDisplayTextFontSize = 44;
@@ -151,8 +152,9 @@ namespace EQTool.Models
         private TimerRestartBehavior _RestartBehavior = TimerRestartBehavior.StartNewTimer;
         public TimerRestartBehavior RestartBehavior { get => _RestartBehavior; set => Set(ref _RestartBehavior, value); }
 
-        private string _BarColor = "MediumPurple";
-        public string BarColor { get => _BarColor; set => Set(ref _BarColor, value); }
+        // ToHex converts the color names that older versions saved
+        private string _BarColor = TriggerColors.ToHex("MediumPurple");
+        public string BarColor { get => _BarColor; set => Set(ref _BarColor, TriggerColors.ToHex(value)); }
 
         // a timer has no icon of its own, so it borrows a spell's artwork by name
         private string _IconName = "Feign Death";

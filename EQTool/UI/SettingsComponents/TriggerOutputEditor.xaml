@@ -38,21 +38,11 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
-                <ComboBox Grid.Row="0" Grid.Column="2" Width="110" Margin="6,2,0,2" VerticalAlignment="Center"
-                          IsEnabled="{Binding DisplayTextEnabled}"
-                          ItemsSource="{x:Static models:TriggerColors.Names}"
-                          SelectedItem="{Binding DisplayTextColor, Mode=TwoWay}"
-                          ToolTip="Display text color">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Border Width="12" Height="12" Margin="0,0,4,0" BorderBrush="Gray" BorderThickness="1"
-                                        Background="{Binding Converter={StaticResource StringToBrush}}"/>
-                                <TextBlock Text="{Binding}"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                <local:ColorSwatch Grid.Row="0" Grid.Column="2" Margin="6,2,0,2"
+                                   IsEnabled="{Binding DisplayTextEnabled}"
+                                   Background="{Binding DisplayTextColor, Converter={StaticResource StringToBrush}}"
+                                   Click="DisplayTextColorClicked"
+                                   ToolTip="Choose the display text color" AutomationProperties.Name="Display text color"/>
                 <ComboBox Grid.Row="0" Grid.Column="3" Width="55" Margin="6,2,0,2" VerticalAlignment="Center"
                           IsEnabled="{Binding DisplayTextEnabled}"
                           ItemsSource="{x:Static models:TriggerOutput.DisplayTextFontSizes}"

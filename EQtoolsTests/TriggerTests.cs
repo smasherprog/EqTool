@@ -416,7 +416,7 @@ namespace EQtoolsTests
             var output = trigger.GetEffectiveBasic();
             Assert.IsTrue(output.DisplayTextEnabled);
             Assert.AreEqual("Taunt Success: a gnoll pup", trigger.Expand(output.DisplayText));
-            Assert.AreEqual("LimeGreen", output.DisplayTextColor);
+            Assert.AreEqual(System.Windows.Media.Colors.LimeGreen.ToString(), output.DisplayTextColor);
             Assert.AreEqual(TriggerAudioType.TextToSpeech, output.AudioType);
             Assert.AreEqual("Taunt success", trigger.Expand(output.TtsText));
 

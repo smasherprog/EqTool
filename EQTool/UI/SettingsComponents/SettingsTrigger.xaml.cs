@@ -77,6 +77,12 @@ namespace EQTool.UI.SettingsComponents
             }
         }
 
+        private void BarColorClicked(object sender, System.Windows.RoutedEventArgs e)
+        {
+            var timer = ((TriggerViewModel)DataContext).Timer;
+            ((ColorSwatch)sender).PickColor(color => timer.BarColor = color.ToString());
+        }
+
         private void OnValidationError(object sender, ValidationErrorEventArgs e)
         {
             if (e.Action == ValidationErrorEventAction.Added)

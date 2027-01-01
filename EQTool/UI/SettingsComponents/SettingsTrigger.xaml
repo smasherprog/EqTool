@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:EQTool.UI.SettingsComponents"
-             xmlns:models="clr-namespace:EQTool.Models"
              mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="600">
 
@@ -201,20 +200,9 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <TextBlock Text="Bar Color" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <ComboBox Width="110" VerticalAlignment="Center"
-                                          ItemsSource="{x:Static models:TriggerColors.Names}"
-                                          SelectedItem="{Binding Timer.BarColor, Mode=TwoWay}"
-                                          ToolTip="Timer bar color in the Triggers window">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Border Width="12" Height="12" Margin="0,0,4,0" BorderBrush="Gray" BorderThickness="1"
-                                                        Background="{Binding Converter={StaticResource StringToBrush}}"/>
-                                                <TextBlock Text="{Binding}"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <local:ColorSwatch Background="{Binding Timer.BarColor, Converter={StaticResource StringToBrush}}"
+                                                   Click="BarColorClicked"
+                                                   ToolTip="Choose the timer's bar color" AutomationProperties.Name="Bar color"/>
                                 <TextBlock Text="Display Icon" VerticalAlignment="Center" Margin="12,0,6,0"/>
                                 <ComboBox Width="180" VerticalAlignment="Center"
                                           ItemsSource="{Binding IconOptions}"

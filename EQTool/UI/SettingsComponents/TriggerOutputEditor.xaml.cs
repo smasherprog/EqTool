@@ -24,6 +24,12 @@ namespace EQTool.UI.SettingsComponents
             InitializeComponent();
         }
 
+        private void DisplayTextColorClicked(object sender, System.Windows.RoutedEventArgs e)
+        {
+            var output = (TriggerOutput)DataContext;
+            ((ColorSwatch)sender).PickColor(color => output.DisplayTextColor = color.ToString());
+        }
+
         private void BrowseSoundFile(object sender, System.Windows.RoutedEventArgs e)
         {
             if (!(DataContext is TriggerOutput output))

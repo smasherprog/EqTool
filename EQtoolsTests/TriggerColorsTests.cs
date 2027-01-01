@@ -1,5 +1,7 @@
 using EQTool.Models;
+using EQTool.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Media;
@@ -23,6 +25,53 @@ namespace EQtoolsTests
         }
 
         private static MediaColor ColorOf(string name) => ((SolidColorBrush)new BrushConverter().ConvertFromString(name)).Color;
+
+        [TestMethod]
+        [DataRow("Red", "#FFFF0000")]
+        [DataRow("orchid", "#FFDA70D6")]
+        [DataRow("#FF123456", "#FF123456")]
+        [DataRow("not a color", "not a color")]
+        [DataRow("", "")]
+        [DataRow(null, null)]
+        public void ToHexConvertsColorNames(string color, string expected)
+        {
+            Assert.AreEqual(expected, TriggerColors.ToHex(color));
+        }
+
+        // Older versions saved the trigger colors as names.
+        [TestMethod]
+        public void SavedColorNamesAreConverted()
+        {
+            var builtInId = BuiltInTriggers.All().First(a => !string.IsNullOrEmpty(a.BuiltInId)).BuiltInId;
+            string Saved(string id, bool customized) => $@"{{ ""TriggerName"": ""mine {id}"", ""SearchText"": ""some line {id}"", ""BuiltInId"": ""{id}"", ""Customized"": {(customized ? "true" : "false")},
+                ""Basic"": {{ ""DisplayTextColor"": ""Gold"" }},
+                ""Timer"": {{ ""BarColor"": ""Orchid"" }},
+                ""TimerEnding"": {{ ""Output"": {{ ""DisplayTextColor"": ""White"" }} }},
+                ""TimerEnded"": {{ ""Output"": {{ ""DisplayTextColor"": ""#FF123456"" }} }} }}";
+            var settings = JsonConvert.DeserializeObject<EQToolSettings>($@"{{ ""Triggers"": [ {Saved("", false)}, {Saved(builtInId, true)} ] }}");
+            _ = EQToolSettingsLoad.SyncBuiltInTriggers(settings);
+            settings = JsonConvert.DeserializeObject<EQToolSettings>(JsonConvert.SerializeObject(settings));
+
+            var mine = settings.Triggers.Where(a => a.TriggerName.StartsWith("mine")).ToList();
+            Assert.HasCount(2, mine);
+            foreach (var trigger in mine)
+            {
+                Assert.AreEqual(Colors.Gold.ToString(), trigger.Basic.DisplayTextColor);
+                Assert.AreEqual(Colors.Orchid.ToString(), trigger.Timer.BarColor);
+                Assert.AreEqual(Colors.White.ToString(), trigger.TimerEnding.Output.DisplayTextColor);
+                Assert.AreEqual("#FF123456", trigger.TimerEnded.Output.DisplayTextColor);
+            }
+
+            // the built-in triggers added to the list, and a new trigger's defaults
+            var colors = settings.Triggers.Append(new Trigger())
+                .SelectMany(a => new[] { a.Basic?.DisplayTextColor, a.Timer?.BarColor, a.TimerEnding?.Output?.DisplayTextColor, a.TimerEnded?.Output?.DisplayTextColor })
+                .Concat(new[] { new TriggerOutput().DisplayTextColor, new TriggerTimer().BarColor })
+                .Where(a => a != null);
+            foreach (var color in colors)
+            {
+                StringAssert.StartsWith(color, "#");
+            }
+        }
 
         [TestMethod]
         public void EveryPaletteColorIsAValidBrush()

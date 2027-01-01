@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:EQTool.UI.SettingsComponents"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="600">
     <UserControl.Resources>
@@ -24,26 +25,6 @@
                                 <Setter TargetName="Edge" Property="Background" Value="#0066CC"/>
                                 <Setter TargetName="Edge" Property="BorderBrush" Value="#0066CC"/>
                                 <Setter TargetName="Label" Property="Foreground" Value="White"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <!-- A color to click on. -->
-        <Style x:Key="Swatch" TargetType="Button">
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Width" Value="36"/>
-            <Setter Property="Height" Value="18"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Edge" Background="{TemplateBinding Background}" BorderBrush="#A0A0A0" BorderThickness="1" CornerRadius="3"/>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Edge" Property="BorderBrush" Value="Black"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -164,10 +145,10 @@
                     </Border.Effect>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Background" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                        <Button Style="{StaticResource Swatch}" Background="{Binding Preview.BarBrush}" Click="BarColorClicked"
+                        <local:ColorSwatch Background="{Binding Preview.BarBrush}" Click="BarColorClicked"
                                 ToolTip="Choose the background color" AutomationProperties.Name="Background color"/>
                         <TextBlock Text="Text" Margin="14,0,6,0" VerticalAlignment="Center"/>
-                        <Button Style="{StaticResource Swatch}" Background="{Binding Preview.TextBrush}" Click="TextColorClicked"
+                        <local:ColorSwatch Background="{Binding Preview.TextBrush}" Click="TextColorClicked"
                                 ToolTip="Choose the text color" AutomationProperties.Name="Text color"/>
                         <Button Style="{StaticResource ResetLink}" Content="Reset" Margin="14,0,0,0" Click="ResetClicked" ToolTip="Go back to the default colors"/>
                     </StackPanel>
