@@ -314,6 +314,7 @@ namespace EQTool.Models
                 TriggerName = "Resist",
                 SearchText = @"^(?:You resist the|Your target resisted the) (?<spell>.+) spell[!.]",
                 UseRegex = true,
+                PassesLineOn = true, // so resisting an encounter's AOE still starts its timer
                 Category = CategoryName,
                 Basic = new TriggerOutput
                 {
