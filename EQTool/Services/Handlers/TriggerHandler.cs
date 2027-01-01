@@ -52,7 +52,11 @@ namespace EQTool.Services.Handlers
                         continue;
                     }
 
-                    FireLogLineTrigger(trigger);
+                    // "Resisted" would be said over the in or out call for the same cast
+                    var muted = trigger.BuiltInId == BuiltInTriggers.ResistBuiltInId &&
+                        activePlayer?.Player?.InOutCallsAudio == true &&
+                        InOutCallsHandler.IsCalledFor(e, currentZone);
+                    FireLogLineTrigger(trigger, muted);
                 }
                 catch (System.Exception ex)
                 {
@@ -115,9 +119,9 @@ namespace EQTool.Services.Handlers
         // Runs the outputs of a log-line trigger whose Matches just succeeded (setting its
         // placeholder values). Public so the editor's Test button can fire a trigger the live
         // loop skipped.
-        public void FireLogLineTrigger(Trigger trigger)
+        public void FireLogLineTrigger(Trigger trigger, bool muted = false)
         {
-            FireBasic(trigger);
+            FireBasic(trigger, muted);
 
             // Timer and Counter tabs; the manager owns the enabled/configured checks
             timerManager.HandleTimerMatch(trigger);
@@ -134,12 +138,12 @@ namespace EQTool.Services.Handlers
             timerManager.HandleSpellMatch(trigger, landed.Spell.name, landed.Duration);
         }
 
-        private void FireBasic(Trigger trigger)
+        private void FireBasic(Trigger trigger, bool muted = false)
         {
             // bump the {COUNTER} tally before expanding any output so it reflects this match
             trigger.CurrentCounter++;
 
-            executor.Execute(trigger.GetEffectiveBasic(), trigger.Expand);
+            executor.Execute(trigger.GetEffectiveBasic(), trigger.Expand, muted);
             TriggerFired?.Invoke(this, trigger);
         }
     }

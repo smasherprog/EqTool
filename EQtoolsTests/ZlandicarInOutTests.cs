@@ -217,6 +217,60 @@ namespace EQtoolsTests
         }
 
         [TestMethod]
+        [DataRow("necropolis", "Stun Breath", true, "In")]
+        [DataRow("necropolis", "Stun Breath", false, "Resisted")]
+        [DataRow("necropolis", "Putrefy Flesh", true, "Resisted")]
+        [DataRow("westwastes", "Dragon Roar", true, "Resisted")]
+        public void TheCallIsSaidInsteadOfResisted(string zone, string spell, bool callsAudio, string expected)
+        {
+            container.Resolve<EQToolSettings>().Triggers.Add(BuiltInTriggers.CreateResist());
+            var shown = new List<string>();
+            container.Resolve<LogEvents>().OverlayEvent += (s, e) => shown.Add(e.Text);
+            player.Player.Zone = zone;
+            player.Player.InOutCallsAudio = callsAudio;
+            Push("You flee in terror.", $"You resist the {spell} spell!");
+            Tick(0.2);
+
+            CollectionAssert.AreEqual(new[] { expected }, spoken);
+            CollectionAssert.AreEqual(new[] { $"Resisted: {spell}" }, shown);
+        }
+
+        // a /who names the zone just as zoning in does
+        [TestMethod]
+        public void AWhoDuringTheFightChangesNothing()
+        {
+            Push("You flee in terror.", "You resist the Stun Breath spell!");
+            Tick(0.2);
+            Push("There are 42 players in Dragon Necropolis.");
+            Tick(7.5);
+
+            CollectionAssert.AreEqual(new[] { "IN 7", "OUT" }, banner);
+            CollectionAssert.AreEqual(new[] { "In", "Out" }, spoken);
+        }
+
+        [TestMethod]
+        public void ARoarFromTheTestButtonDoesNotCountInARealFight()
+        {
+            logParser.Push("You resist the Dragon Roar spell!", DateTime.Now, isTest: true);
+            Push("You resist the Stun Breath spell!");
+            Tick(1.5);
+
+            CollectionAssert.AreEqual(new[] { "STAY OUT" }, banner);
+        }
+
+        [TestMethod]
+        public void TheTestButtonIsIgnoredDuringARealFight()
+        {
+            Push("You resist the Stun Breath spell!");
+            Tick(1.5);
+            logParser.Push("You resist the Dragon Roar spell!", DateTime.Now, isTest: true);
+            logParser.Push("You resist the Stun Breath spell!", DateTime.Now, isTest: true);
+            Tick(1.7);
+
+            CollectionAssert.AreEqual(new[] { "STAY OUT" }, banner);
+        }
+
+        [TestMethod]
         public void TheTestButtonWorksInAnyZone()
         {
             player.Player.Zone = "freportw";

@@ -301,12 +301,13 @@ namespace EQTool.Models
             };
         }
 
+        public const string ResistBuiltInId = "builtin:resist";
         public static Trigger CreateResist()
         {
             return new Trigger
             {
                 IsBuiltIn = true,
-                BuiltInId = "builtin:resist",
+                BuiltInId = ResistBuiltInId,
                 BuiltInFolder = "Combat",
                 TriggerEnabled = true,
                 TriggerId = Guid.NewGuid(),

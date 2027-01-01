@@ -49,6 +49,7 @@ namespace EQTool.Services.Handlers
         {
             public InOutMob Mob;
             public InOutCalls Calls;
+            public bool IsTest; // its casts came from the Test button
         }
 
         private readonly List<Fight> fights = Mobs.Select(a => new Fight { Mob = a, Calls = new InOutCalls(a.Breath, a.Roar) }).ToList();
@@ -70,18 +71,47 @@ namespace EQTool.Services.Handlers
 
             logEvents.LineEvent += LogEvents_LineEvent;
             logEvents.SlainEvent += LogEvents_SlainEvent;
-            logEvents.YouZonedEvent += (s, e) => Stop();
-            logEvents.CampEvent += (s, e) => Stop();
-            logEvents.BeforePlayerChangedEvent += (s, e) => Stop();
+            // a /who raises this too, for the zone you are still in
+            logEvents.YouZonedEvent += (s, e) => Stop(a => !string.Equals(a.Mob.Zone, e.ShortName, StringComparison.OrdinalIgnoreCase));
+            logEvents.CampEvent += (s, e) => Stop(a => true);
+            logEvents.BeforePlayerChangedEvent += (s, e) => Stop(a => true);
+        }
+
+        // whether a line shows an area effect that in and out calls are made for
+        public static bool IsCalledFor(LineEvent e, string zone)
+        {
+            return Mobs.Any(a => IsInZone(a, e, zone) && (a.Breath.Seen.IsMatch(e.Line) || a.Roar.Seen.IsMatch(e.Line)));
+        }
+
+        // the Test button works from any zone
+        private static bool IsInZone(InOutMob mob, LineEvent e, string zone)
+        {
+            return e.IsTest || string.Equals(mob.Zone, zone, StringComparison.OrdinalIgnoreCase);
         }
 
         private void LogEvents_LineEvent(object sender, LineEvent e)
         {
             var zone = activePlayer?.Player?.Zone;
-            // the Test button works from any zone
-            foreach (var fight in fights.Where(a => e.IsTest || string.Equals(a.Mob.Zone, zone, StringComparison.OrdinalIgnoreCase)))
+            foreach (var fight in fights.Where(a => IsInZone(a.Mob, e, zone)))
             {
-                if (fight.Mob.Breath.Seen.IsMatch(e.Line))
+                var isBreath = fight.Mob.Breath.Seen.IsMatch(e.Line);
+                if (!isBreath && !fight.Mob.Roar.Seen.IsMatch(e.Line))
+                {
+                    continue;
+                }
+
+                // the Test button's made-up casts must never lead to a call in a real fight
+                if (e.IsTest && !fight.IsTest && fight.Calls.IsActive)
+                {
+                    continue;
+                }
+                if (fight.IsTest != e.IsTest)
+                {
+                    fight.Calls.Reset();
+                    fight.IsTest = e.IsTest;
+                }
+
+                if (isBreath)
                 {
                     fight.Calls.BreathSeen(DateTime.UtcNow);
                     current = fight;
@@ -89,7 +119,7 @@ namespace EQTool.Services.Handlers
                     // this one has been read.
                     ticker.Start();
                 }
-                else if (fight.Mob.Roar.Seen.IsMatch(e.Line))
+                else
                 {
                     fight.Calls.RoarSeen(DateTime.UtcNow);
                 }
@@ -100,16 +130,16 @@ namespace EQTool.Services.Handlers
         {
             if (string.Equals(e.Victim?.Trim(), current?.Mob.Name, StringComparison.OrdinalIgnoreCase))
             {
-                Stop();
+                Stop(a => a == current);
             }
         }
 
         // camping raises its event on a background thread
-        private void Stop()
+        private void Stop(Func<Fight, bool> isOver)
         {
             appDispatcher.DispatchUI(() =>
             {
-                foreach (var fight in fights)
+                foreach (var fight in fights.Where(isOver))
                 {
                     fight.Calls.Reset();
                 }
