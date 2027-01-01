@@ -314,6 +314,14 @@ namespace EQTool.Models
         public double? FontSize { get; set; }
     }
 
+    // The in/out banner: one line that stays up and changes in place. Null text takes it down.
+    public class InOutBannerEvent
+    {
+        public string Text { get; set; }
+        public string Detail { get; set; }
+        public System.Windows.Media.Brush ForeGround { get; set; }
+    }
+
     public class TimerBarEvent
     {
         public string Name { get; set; }

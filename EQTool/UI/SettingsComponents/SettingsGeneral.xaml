@@ -278,6 +278,12 @@
                     <CheckBox IsChecked="{Binding ActivePlayer.Player.AfkAttackedAudio}" Click="Savesettings" MinWidth="30"></CheckBox>
                     <Button Content="▶" Margin="1" FontSize="7" Width="14" Height="14" Padding="0" Click="testAfkAttacked" ToolTip="Test AFK Attacked" />
                 </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Zlandicar In/Out" ToolTip="Calls when to go in and out of range of Zlandicar's Stun Breath and Dragon Roar" VerticalAlignment="Center" FontWeight="Bold" MinWidth="100"/>
+                    <CheckBox IsChecked="{Binding ActivePlayer.Player.InOutCallsOverlay}" Click="Savesettings" MinWidth="75"></CheckBox>
+                    <CheckBox IsChecked="{Binding ActivePlayer.Player.InOutCallsAudio}" Click="Savesettings" MinWidth="30"></CheckBox>
+                    <Button Content="▶" Margin="1" FontSize="7" Width="14" Height="14" Padding="0" Click="testInOutCalls" ToolTip="Test Zlandicar In/Out" />
+                </StackPanel>
                 <Separator/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Chain Formats" VerticalAlignment="Center" FontWeight="Bold" MinWidth="100"/>

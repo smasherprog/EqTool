@@ -807,6 +807,11 @@ namespace EQTool.UI.SettingsComponents
             settingsTestRunOverlay.RunTest(OverlayTypes.AfkAttackedEvent);
         }
 
+        private void testInOutCalls(object sender, RoutedEventArgs e)
+        {
+            settingsTestRunOverlay.RunTest(OverlayTypes.InOutCallsEvent);
+        }
+
         private void textvoice(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrWhiteSpace(SettingsWindowData.SelectedVoice))

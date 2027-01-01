@@ -204,6 +204,12 @@ namespace EQTool.Services
             OverlayEvent?.Invoke(this, e);
         }
 
+        public event EventHandler<InOutBannerEvent> InOutBannerEvent;
+        public void Handle(InOutBannerEvent e)
+        {
+            InOutBannerEvent?.Invoke(this, e);
+        }
+
         public event EventHandler<TimerBarEvent> TimerBarEvent;
         public void Handle(TimerBarEvent e)
         {

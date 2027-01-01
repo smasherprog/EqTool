@@ -9,6 +9,7 @@
         RandomRollEvent,
         DeathLoopEvent,
         AfkAttackedEvent,
+        InOutCallsEvent,
         MaxTypes
     }
 }

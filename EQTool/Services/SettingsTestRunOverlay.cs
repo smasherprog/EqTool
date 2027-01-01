@@ -17,6 +17,7 @@ namespace EQTool.Services
             actions[(int)OverlayTypes.RandomRollEvent] = RandomRollEvent;
             actions[(int)OverlayTypes.DeathLoopEvent] = DeathLoopEvent;
             actions[(int)OverlayTypes.AfkAttackedEvent] = AfkAttackedEvent;
+            actions[(int)OverlayTypes.InOutCallsEvent] = InOutCallsEvent;
         }
 
         public void RunTest(OverlayTypes overlayType)
@@ -82,6 +83,15 @@ namespace EQTool.Services
             // The alert only fires while eqgame is not focused, which is the case when
             // testing from the settings window.
             PushTest("a giant rat hits YOU for 15 points of damage.");
+        }
+
+        // calls IN, then OUT 7 seconds later; the banner goes away by itself
+        private void InOutCallsEvent()
+        {
+            activePlayer.Player.InOutCallsOverlay = true;
+            activePlayer.Player.InOutCallsAudio = true;
+            PushTest("You resist the Dragon Roar spell!");
+            PushTest("You resist the Stun Breath spell!");
         }
     }
 }

@@ -81,6 +81,7 @@ namespace EQTool.UI
             logEvents.OverlayEvent += LogEvents_OverlayEvent;
             logEvents.CompleteHealEvent += LogParser_CHEvent;
             logEvents.TimerBarEvent += LogEvents_TimerBarEvent;
+            logEvents.InOutBannerEvent += LogEvents_InOutBannerEvent;
             logEvents.CampEvent += LogEvents_CampEvent;
             logEvents.BeforePlayerChangedEvent += LogEvents_BeforePlayerChangedEvent;
         }
@@ -88,6 +89,17 @@ namespace EQTool.UI
         private void LogEvents_OverlayEvent(object sender, OverlayEvent e)
         {
             appDispatcher.DispatchUI(() => ShowMessage(e.Text, e.ForeGround, e.Duration, e.FontSize));
+        }
+
+        private void LogEvents_InOutBannerEvent(object sender, InOutBannerEvent e)
+        {
+            appDispatcher.DispatchUI(() =>
+            {
+                InOutBanner.Visibility = string.IsNullOrEmpty(e.Text) ? Visibility.Collapsed : Visibility.Visible;
+                InOutBannerText.Text = e.Text;
+                InOutBannerText.Foreground = e.ForeGround;
+                InOutBannerDetail.Text = e.Detail;
+            });
         }
 
         private void ShowMessage(string text, Brush foreground, TimeSpan duration, double? fontSize = null)
@@ -553,6 +565,7 @@ namespace EQTool.UI
                 logEvents.OverlayEvent -= LogEvents_OverlayEvent;
                 logEvents.CompleteHealEvent -= LogParser_CHEvent;
                 logEvents.TimerBarEvent -= LogEvents_TimerBarEvent;
+                logEvents.InOutBannerEvent -= LogEvents_InOutBannerEvent;
                 logEvents.CampEvent -= LogEvents_CampEvent;
                 logEvents.BeforePlayerChangedEvent -= LogEvents_BeforePlayerChangedEvent;
             }

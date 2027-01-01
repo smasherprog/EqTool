@@ -48,7 +48,13 @@ namespace EQTool.Services.Parsing
             return null;
         }
 
-        private string _ZoneChanged(string message)
+        // the short name of the zone a log message says you are in, empty when it doesn't name one
+        public static string GetShortName(string message)
+        {
+            return Zones.TranslateToMapName(_ZoneChanged(message));
+        }
+
+        private static string _ZoneChanged(string message)
         {
             if(message == Youhaveenteredareapvp || message == Therearenoplayers)
             {

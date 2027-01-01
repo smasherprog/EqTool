@@ -1,5 +1,6 @@
 ﻿using EQTool.Models;
 using EQTool.Services;
+using EQTool.Services.IO;
 using EQToolShared.Enums;
 using System;
 using System.ComponentModel;
@@ -69,6 +70,9 @@ namespace EQTool.ViewModels
                 var loggedincharlogfile = directory.GetFiles("eqlog*.txt", SearchOption.TopDirectoryOnly)
                     .OrderByDescending(a => a.LastWriteTime)
                     .FirstOrDefault();
+                var zone = loggedincharlogfile != null && loggedincharlogfile.FullName != LogFileName
+                    ? LastZoneFinder.Find(loggedincharlogfile.FullName)
+                    : null;
                 appDispatcher.DispatchUI(() =>
                 {
                     if (loggedincharlogfile != null)
@@ -85,6 +89,10 @@ namespace EQTool.ViewModels
                         else
                         {
                             tempplayer.Server = parseinfo.Server;
+                        }
+                        if (zone != null)
+                        {
+                            (tempplayer ?? parseinfo).Zone = zone;
                         }
                         if (Player != null && tempplayer != Player)
                         {

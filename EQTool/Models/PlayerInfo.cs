@@ -473,6 +473,29 @@ namespace EQTool.Models
             }
         }
 
+        // Zlandicar in and out calls, on unless switched off
+        private bool _InOutCallsOverlay = true;
+        public bool InOutCallsOverlay
+        {
+            get => _InOutCallsOverlay;
+            set
+            {
+                _InOutCallsOverlay = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private bool _InOutCallsAudio = true;
+        public bool InOutCallsAudio
+        {
+            get => _InOutCallsAudio;
+            set
+            {
+                _InOutCallsAudio = value;
+                OnPropertyChanged();
+            }
+        }
+
         private bool _ChChainWarningOverlay;
         public bool ChChainWarningOverlay
         {

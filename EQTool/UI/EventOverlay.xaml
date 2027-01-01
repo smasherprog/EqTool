@@ -19,6 +19,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="10"></RowDefinition>
                 <RowDefinition Height="Auto"></RowDefinition>
+                <RowDefinition Height="Auto"></RowDefinition>
                 <RowDefinition Height="*"></RowDefinition>
             </Grid.RowDefinitions>
             <Grid Grid.Row="0" HorizontalAlignment="Left" MouseLeftButtonDown="DragWindow" Width="16" Height="16">
@@ -30,7 +31,13 @@
                     <ColumnDefinition  Width="*"/>
                 </Grid.ColumnDefinitions>  
             </Grid> 
-            <StackPanel Grid.Row="2" x:Name="CenterTextPanel" VerticalAlignment="Stretch" IsHitTestVisible="False"></StackPanel>
+            <Border Grid.Row="2" x:Name="InOutBanner" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,4,0,4" Padding="16,0,16,4" CornerRadius="5" Background="#C80A0A0A" IsHitTestVisible="False">
+                <StackPanel>
+                    <TextBlock x:Name="InOutBannerText" FontSize="60" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="InOutBannerDetail" FontSize="22" Foreground="White" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Row="3" x:Name="CenterTextPanel" VerticalAlignment="Stretch" IsHitTestVisible="False"></StackPanel>
           
         </Grid>
     </Border>
