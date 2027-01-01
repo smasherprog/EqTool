@@ -7,8 +7,8 @@ namespace EQTool.UI
 {
     public partial class MobInfo : BaseSaveStateWindow
     {
-        public MobInfo(MobInfoManagementViewModel mobInfoViewModel, EQToolSettings settings, EQToolSettingsLoad toolSettingsLoad, ConsoleViewModel consoleViewModel)
-            : base(settings.MobWindowState, toolSettingsLoad, settings, consoleViewModel)
+        public MobInfo(MobInfoManagementViewModel mobInfoViewModel, EQToolSettings settings, EQToolSettingsLoad toolSettingsLoad)
+            : base(settings.MobWindowState, toolSettingsLoad, settings)
         {
             DataContext = mobInfoViewModel;
             InitializeComponent();

@@ -59,15 +59,13 @@ namespace EQTool.UI
         private readonly EQToolSettingsLoad toolSettingsLoad;
         private readonly EQToolSettings settings;
         private readonly Models.WindowState windowState;
-        private readonly ConsoleViewModel consoleViewModel;
         private bool InitCalled = false;
         protected DateTime LastWindowInteraction = DateTime.Now;
-        public BaseSaveStateWindow(Models.WindowState windowState, EQToolSettingsLoad toolSettingsLoad, EQToolSettings settings, ConsoleViewModel consoleViewModel)
+        public BaseSaveStateWindow(Models.WindowState windowState, EQToolSettingsLoad toolSettingsLoad, EQToolSettings settings)
         {
             this.windowState = windowState;
             this.toolSettingsLoad = toolSettingsLoad;
             this.settings = settings;
-            this.consoleViewModel = consoleViewModel;
             windowState.Closed = false;
         }
 
@@ -296,8 +294,6 @@ namespace EQTool.UI
                 {
                     return false;
                 }
-                consoleViewModel.WriteLine($"{GetType().Name} EQ Client Rect in Screen Coords: Left={topLeft.X}, Top={topLeft.Y}, Right={bottomRight.X}, Bottom={bottomRight.Y}", Brushes.Green);
-                consoleViewModel.WriteLine($"{GetType().Name} This Window Rect in Screen Coords: Left={thisRect.Left}, Top={thisRect.Top}, Right={thisRect.Right}, Bottom={thisRect.Bottom}", Brushes.Green);
 
                 // True only if this window is fully inside the EQ game's client area (physical pixels)
                 return thisRect.Left >= topLeft.X && thisRect.Right <= bottomRight.X &&

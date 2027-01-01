@@ -12,21 +12,17 @@ namespace EQTool.Services.Parsing
         private readonly LogEvents logEvents;
         private readonly EQSpells spells;
         private readonly SpellDurations spellDurations;
-        private readonly DebugOutput debugOutput;
         private readonly ActivePlayer activePlayer;
         private readonly List<string> IgnoreSpellsForGuesses = new List<string>(){
             "Tigir's Insects"
         };
-        private readonly Spell DragonRoar;
 
-        public SpellCastOnOtherParser(SpellDurations spellDurations, LogEvents logEvents, EQSpells spells, DebugOutput debugOutput, ActivePlayer activePlayer)
+        public SpellCastOnOtherParser(SpellDurations spellDurations, LogEvents logEvents, EQSpells spells, ActivePlayer activePlayer)
         {
-            this.debugOutput = debugOutput;
             this.spellDurations = spellDurations;
             this.logEvents = logEvents;
             this.spells = spells;
             this.activePlayer = activePlayer;
-            _ = this.spells.AllSpells.TryGetValue("Dragon Roar", out DragonRoar);
         }
 
         public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
@@ -39,17 +35,9 @@ namespace EQTool.Services.Parsing
             {
                 return false;
             }
+            // Dragon Roar landing on you, not a spell on someone else
             if (message == "You lose control of yourself!")
             {
-                debugOutput.WriteLine($"{DragonRoar.name} Message: {message}", OutputType.Spells);
-                logEvents.Handle(new DragonRoarEvent
-                {
-                    Spell = DragonRoar,
-                    TimeStamp = timestamp,
-                    Line = message,
-                    LineCounter = lineCounter,
-                    IsTest = isTest
-                });
                 return true;
             }
 
@@ -59,24 +47,12 @@ namespace EQTool.Services.Parsing
                 var spellmessage = message.Substring(removename).Trim();
                 if (spells.CastOtherSpells.TryGetValue(spellmessage, out var foundspells))
                 {
-                    var foundspell = spellDurations.MatchDragonRoar(foundspells, timestamp);
-                    if (foundspell != null)
+                    if (spellDurations.IsZoneAOE(foundspells))
                     {
-                        debugOutput.WriteLine($"{foundspell.name} Message: {message}", OutputType.Spells);
-                        logEvents.Handle(new DragonRoarEvent
-                        {
-                            Spell = foundspell,
-                            TimeStamp = timestamp,
-                            Line = message,
-                            LineCounter = lineCounter,
-                            IsTest = isTest
-                        });
                         return true;
                     }
 
                     var targetname = message.Replace(foundspells.FirstOrDefault().cast_on_other, string.Empty).Trim();
-                    var spellsfound = string.Join(",", foundspells.Select(a => a.name));
-                    debugOutput.WriteLine($"{spellsfound} Message: {message}", OutputType.Spells);
                     logEvents.Handle(new SpellCastOnOtherEvent
                     {
                         Spells = foundspells,
@@ -96,7 +72,6 @@ namespace EQTool.Services.Parsing
             {
                 if (message == userCastingSpell.cast_on_you)
                 {
-                    debugOutput.WriteLine($"Casting on yourself Detected for {userCastingSpell.name}", OutputType.Spells);
                     logEvents.Handle(new YouFinishCastingEvent
                     {
                         Spell = userCastingSpell,
@@ -157,7 +132,6 @@ namespace EQTool.Services.Parsing
                     return false;
                 }
 
-                var spellsfound = string.Join(",", foundspells.Select(a => a.name));
                 if (MasterNPCList.NPCs.Contains(targetname))
                 {
                     _ = foundspells.RemoveAll(a => a.name == "Tsunami");
@@ -173,7 +147,6 @@ namespace EQTool.Services.Parsing
                 {
                     _ = foundspells.Remove(mailisment);
                 }
-                debugOutput.WriteLine($"{spellsfound} Message: {spellmessage}", OutputType.Spells);
                 logEvents.Handle(new SpellCastOnOtherEvent
                 {
                     Spells = foundspells,

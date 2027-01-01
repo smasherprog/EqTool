@@ -256,20 +256,6 @@ namespace EQTool.Models
     {
     }
 
-    public class DragonRoarEvent : BaseLogParseEvent
-    {
-        public Spell Spell { get; set; }
-    }
-    public class BaseRemoteEvent
-    {
-        public Point3D? Location { get; set; }
-    }
-
-    public class DragonRoarRemoteEvent : BaseRemoteEvent
-    {
-        public string SpellName { get; set; }
-    }
-
     public class PlayerDisconnectReceivedRemoteEvent
     {
         public SignalrPlayerV2 Player { get; set; }

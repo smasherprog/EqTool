@@ -9,14 +9,12 @@ namespace EQTool.Services.Parsing
         public const string youForget = "You forget ";
         
         private readonly LogEvents logEvents;
-        private readonly DebugOutput debugOutput;
         private readonly EQSpells spells;
 
-        public YouForgetParser(LogEvents logEvents, DebugOutput debugOutput, EQSpells spells)
+        public YouForgetParser(LogEvents logEvents, EQSpells spells)
         {
             this.spells = spells;
             this.logEvents = logEvents;
-            this.debugOutput = debugOutput;
         }
 
         public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
@@ -25,7 +23,6 @@ namespace EQTool.Services.Parsing
                 return false;
 
             var spell = line.Replace(youForget, string.Empty).Trim(' ', '.');
-            debugOutput.WriteLine($"Message: {line}", OutputType.Spells);
             logEvents.Handle(new YouForgetEvent { SpellName = spell, Line = line, TimeStamp = timestamp, LineCounter = lineCounter, IsTest = isTest });
             
             if (spells.AllSpells.TryGetValue(spell, out var foundSpell) && foundSpell.Classes.Count == 1)

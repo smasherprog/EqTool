@@ -575,33 +575,6 @@
             </Grid>
         </TabItem>
 
-        <TabItem Header="Experimental">
-            <StackPanel Orientation="Vertical" Margin="5, 5, 5, 5" HorizontalAlignment="Stretch">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Timer Sharing"  VerticalAlignment="Center"  FontWeight="Bold"  MinWidth="100"/>
-                    <CheckBox IsChecked="{Binding ActivePlayer.Player.ShareTimers}" Click="Savesettings" MinWidth="75"></CheckBox>
-                </StackPanel>
-                <DockPanel>
-                    <TextBlock MaxWidth="400" TextWrapping="Wrap" Text="When this is checked, timers will be shared with those around you for detrimental spells. So, if you slow a mob, anyone within range will also see the slow timer. Same for dragon effects!" />
-                </DockPanel>
-                <TextBlock Text="Console Debugging" HorizontalAlignment="Center" FontWeight="Bold" Margin="5,5,0,0"/>
-                <StackPanel Orientation="Vertical" Margin="0, 0, 0, 8">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Window" VerticalAlignment="Center" FontWeight="Bold" MinWidth="100"/>
-                        <Button Click="openConsoleWindow">Open</Button>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Map Logging" VerticalAlignment="Center"  FontWeight="Bold"  MinWidth="100"/>
-                        <CheckBox x:Name="MapConsoleLog" Click="toggleMapConsoleOutput" MinWidth="75"></CheckBox>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Spell Logging" VerticalAlignment="Center"  FontWeight="Bold"  MinWidth="100"/>
-                        <CheckBox Name="SpellConsoleLog" Click="toggleSpellConsoleOutput" MinWidth="75"></CheckBox>
-                    </StackPanel>
-                </StackPanel>
-            </StackPanel>
-        </TabItem>
-
         <TabItem Header="UI">
             <ScrollViewer>
                 <StackPanel Orientation="Vertical" Margin="5, 5, 5, 5" HorizontalAlignment="Stretch">
@@ -665,10 +638,6 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Spells"  VerticalAlignment="Center"  FontWeight="Bold" MinWidth="100"/>
                     <Button Click="testspellsclicked"  MinWidth="100">Add Test Spells</Button>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Share Timers"  VerticalAlignment="Center"  FontWeight="Bold" MinWidth="100"/>
-                    <Button Click="testsharetimers"  MinWidth="100">Share Timers Test</Button>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Map"  VerticalAlignment="Center"  FontWeight="Bold" MinWidth="100"/>

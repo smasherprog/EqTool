@@ -34,9 +34,7 @@ namespace EQTool.UI.SettingsComponents
         private readonly LogParser logParser;
         private readonly MapLoad mapLoad;
         private readonly SettingsTestRunOverlay settingsTestRunOverlay;
-        private readonly WindowFactory windowFactory;
         private readonly LogEvents logEvents;
-        private readonly DebugOutput debugOutput;
         private readonly LogArchiveService logArchiveService;
         private readonly SettingsManagementViewModel settingsManagementViewModel;
         private readonly ITextToSpeach textToSpeach;
@@ -45,14 +43,12 @@ namespace EQTool.UI.SettingsComponents
 
         public SettingsGeneral(
             LogEvents logEvents,
-            WindowFactory windowFactory,
             LogParser logParser,
             MapLoad mapLoad,
             IAppDispatcher appDispatcher,
             DamageParser damageLogParse,
             EQSpells spells,
             EQToolSettings settings,
-            DebugOutput debugOutput,
             EQToolSettingsLoad toolSettingsLoad,
             SettingsWindowViewModel settingsWindowData,
             SettingsTestRunOverlay settingsTestRunOverlay,
@@ -66,11 +62,9 @@ namespace EQTool.UI.SettingsComponents
             this.uiFileSyncService = uiFileSyncService;
             this.textToSpeach = textToSpeach;
             this.settingsManagementViewModel = settingsManagementViewModel;
-            this.debugOutput = debugOutput;
             this.logParser = logParser;
             this.logEvents = logEvents;
             this.mapLoad = mapLoad;
-            this.windowFactory = windowFactory;
             this.appDispatcher = appDispatcher;
             damageLogParser = damageLogParse;
             this.spells = spells;
@@ -99,8 +93,6 @@ namespace EQTool.UI.SettingsComponents
             DebugTab.Visibility = Visibility.Visible;
 #endif
             InitializeFriendsTab();
-            MapConsoleLog.IsChecked = debugOutput.LogMapping;
-            SpellConsoleLog.IsChecked = debugOutput.LogSpells;
         }
 
         private void SaveConfig()
@@ -953,93 +945,6 @@ namespace EQTool.UI.SettingsComponents
                 SettingsWindowData.ActivePlayer.Player.ChChainWarningAudio = true;
             }
             SaveConfig();
-        }
-
-        private void testsharetimers(object sender, RoutedEventArgs e)
-        {
-            var button = sender as System.Windows.Controls.Button;
-            if (!button.IsEnabled)
-            {
-                return;
-            }
-
-            var player = SettingsWindowData.ActivePlayer?.Player;
-            if (player == null)
-            {
-                return;
-            }
-
-            player.Zone = "templeveeshan";
-            SettingsWindowData.ActivePlayer.Location = new System.Windows.Media.Media3D.Point3D(0, 0, 0);
-            button.IsEnabled = false;
-            _ = Task.Factory.StartNew(() =>
-            {
-                try
-                {
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    Thread.Sleep(200);
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    Thread.Sleep(2000);
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    PushLog("A blast of cold freezes your skin.");
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    Thread.Sleep(2000);
-                    appDispatcher.DispatchUI(() =>
-                    {
-                        player.Zone = "necropolis";
-                    });
-                    PushLog("You resist the Dragon Roar spell!");
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Dragon Roar" });
-                    Thread.Sleep(2000);
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Stun Breath" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rotting Flesh" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Putrefy Flesh" });
-                    Thread.Sleep(2000);
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rain of Molten Lava" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Wave of Cold" });
-                    Thread.Sleep(2000);
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Stun Breath" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Rotting Flesh" });
-                    logEvents.Handle(new DragonRoarRemoteEvent { SpellName = "Putrefy Flesh" });
-                }
-                finally
-                {
-                    appDispatcher.DispatchUI(() =>
-                    {
-                        button.IsEnabled = true;
-                    });
-                }
-            });
-
-        }
-
-
-
-        private void openConsoleWindow(object sender, RoutedEventArgs e)
-        {
-            windowFactory.CreateWindow<Console>().Show();
-        }
-
-        private void toggleMapConsoleOutput(object sender, RoutedEventArgs e)
-        {
-            debugOutput.LogMapping = !debugOutput.LogMapping;
-        }
-        private void toggleSpellConsoleOutput(object sender, RoutedEventArgs e)
-        {
-            debugOutput.LogSpells = !debugOutput.LogSpells;
         }
 
         private void RefreshUIFiles(object sender, RoutedEventArgs e)

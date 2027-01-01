@@ -12,15 +12,13 @@ namespace EQTool.Services.Parsing
         private readonly ActivePlayer activePlayer;
         private readonly EQSpells spells;
         private readonly SpellDurations spellDurations;
-        private readonly DebugOutput debugOutput;
 
-        public YouBeginCastingParser(SpellDurations spellDurations, LogEvents logEvents, ActivePlayer activePlayer, EQSpells spells, DebugOutput debugOutput)
+        public YouBeginCastingParser(SpellDurations spellDurations, LogEvents logEvents, ActivePlayer activePlayer, EQSpells spells)
         {
             this.spellDurations = spellDurations;
             this.logEvents = logEvents;
             this.activePlayer = activePlayer;
             this.spells = spells;
-            this.debugOutput = debugOutput;
         }
 
         public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
@@ -31,7 +29,6 @@ namespace EQTool.Services.Parsing
                 if (spells.YouCastSpells.TryGetValue(spellname, out var foundspells))
                 {
                     var foundspell = spellDurations.MatchClosestLevelToSpell(foundspells, timestamp);
-                    debugOutput.WriteLine($"{foundspell.name} Message: {line}", OutputType.Spells);
                     if (foundspell.Classes.Count == 1)
                     {
                         if (activePlayer.Player.PlayerClass == EQToolShared.Enums.PlayerClasses.Enchanter &&

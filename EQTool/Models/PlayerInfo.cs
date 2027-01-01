@@ -265,17 +265,6 @@ namespace EQTool.Models
             }
         }
 
-        private bool _ShareTimers;
-        public bool ShareTimers
-        {
-            get => _ShareTimers;
-            set
-            {
-                _ShareTimers = value;
-                OnPropertyChanged();
-            }
-        }
-
         private MapLocationSharing _MapLocationSharing = EQToolShared.Map.MapLocationSharing.Everyone;
         public MapLocationSharing MapLocationSharing
         {

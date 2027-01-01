@@ -8,14 +8,12 @@ namespace EQTool.Services.Parsing
     {
         public const string Youhavefinishedmemorizing = "You have finished memorizing ";
         private readonly LogEvents logEvents;
-        private readonly DebugOutput debugOutput;
         private readonly EQSpells spells;
 
-        public YouHaveFinishedMemorizingParser(LogEvents logEvents, DebugOutput debugOutput, EQSpells spells)
+        public YouHaveFinishedMemorizingParser(LogEvents logEvents, EQSpells spells)
         {
             this.spells = spells;
             this.logEvents = logEvents;
-            this.debugOutput = debugOutput;
         }
 
         public bool Handle(string line, DateTime timestamp, int lineCounter, bool isTest)
@@ -23,7 +21,6 @@ namespace EQTool.Services.Parsing
             if (line.StartsWith(Youhavefinishedmemorizing))
             {
                 var spell = line.Replace(Youhavefinishedmemorizing, string.Empty).Trim(' ', '.');
-                debugOutput.WriteLine($"Message: {line}", OutputType.Spells);
                 logEvents.Handle(new YouHaveFinishedMemorizingEvent { SpellName = spell, Line = line, TimeStamp = timestamp, LineCounter = lineCounter, IsTest = isTest });
                 spells.AllSpells.TryGetValue(spell, out var foundspell);
                 if (foundspell != null && foundspell.Classes.Count == 1)

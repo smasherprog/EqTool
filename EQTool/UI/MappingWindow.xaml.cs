@@ -32,7 +32,7 @@ namespace EQTool.UI
             PlayerTrackerService playerTrackerService,
             EQToolSettingsLoad toolSettingsLoad,
             TombstoneHandler tombstoneHandler,
-            IAppDispatcher appDispatcher, ConsoleViewModel consoleViewModel) : base(settings.MapWindowState, toolSettingsLoad, settings, consoleViewModel)
+            IAppDispatcher appDispatcher) : base(settings.MapWindowState, toolSettingsLoad, settings)
         {
             this.activePlayer = activePlayer;
             this.logEvents = logEvents;

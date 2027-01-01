@@ -65,8 +65,6 @@ namespace EQTool
 
             _ = builder.RegisterType<FightHistory>().AsSelf().SingleInstance();
             _ = builder.RegisterType<SpellDurations>().AsSelf().SingleInstance();
-            _ = builder.RegisterType<ConsoleViewModel>().AsSelf().SingleInstance();
-            _ = builder.RegisterType<DebugOutput>().AsSelf().SingleInstance();
 
             _ = builder.RegisterType<TextToSpeach>().As<ITextToSpeach>().SingleInstance();
             _ = builder.RegisterType<Services.AudioService>().As<Services.IAudioService>().SingleInstance();

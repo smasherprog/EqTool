@@ -258,18 +258,6 @@ namespace EQTool.Services
             MendWoundsEvent?.Invoke(this, e);
         }
 
-        public event EventHandler<DragonRoarEvent> DragonRoarEvent;
-        public void Handle(DragonRoarEvent e)
-        {
-            DragonRoarEvent?.Invoke(this, e);
-        }
-
-        public event EventHandler<DragonRoarRemoteEvent> DragonRoarRemoteEvent;
-        public void Handle(DragonRoarRemoteEvent e)
-        {
-            DragonRoarRemoteEvent?.Invoke(this, e);
-        }
-        
         public event EventHandler<YouHaveFinishedMemorizingEvent> YouHaveFinishedMemorizingEvent;
         public void Handle(YouHaveFinishedMemorizingEvent e)
         {

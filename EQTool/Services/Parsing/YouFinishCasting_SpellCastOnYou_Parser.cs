@@ -16,15 +16,13 @@ namespace EQTool.Services.Parsing
         private readonly ActivePlayer activePlayer;
         private readonly EQSpells spells;
         private readonly SpellDurations spellDurations;
-        private readonly DebugOutput debugOutput;
 
         private readonly List<string> IgnoreSpellsForGuesses = new List<string>(){
             "Tigir's Insects"
         };
 
-        public YouFinishCasting_SpellCastOnYou_Parser(SpellDurations spellDurations, LogEvents logEvents, ActivePlayer activePlayer, EQSpells spells, DebugOutput debugOutput)
+        public YouFinishCasting_SpellCastOnYou_Parser(SpellDurations spellDurations, LogEvents logEvents, ActivePlayer activePlayer, EQSpells spells)
         {
-            this.debugOutput = debugOutput;
             this.spellDurations = spellDurations;
             this.logEvents = logEvents;
             this.activePlayer = activePlayer;
@@ -42,7 +40,6 @@ namespace EQTool.Services.Parsing
                 {
                     if (line == userCastingSpell.cast_on_you)
                     {
-                        debugOutput.WriteLine($"{userCastingSpell.name} Message: {line}", OutputType.Spells);
                         logEvents.Handle(new YouFinishCastingEvent
                         {
                             Spell = userCastingSpell,
@@ -57,7 +54,6 @@ namespace EQTool.Services.Parsing
                     else if (!string.IsNullOrWhiteSpace(userCastingSpell.cast_on_other) && line.EndsWith(userCastingSpell.cast_on_other))
                     {
                         var targetname = line.Replace(userCastingSpell.cast_on_other, string.Empty).Trim();
-                        debugOutput.WriteLine($"{userCastingSpell.name} Message: {line}", OutputType.Spells);
                         logEvents.Handle(new YouFinishCastingEvent
                         {
                             Spell = userCastingSpell,
@@ -71,7 +67,6 @@ namespace EQTool.Services.Parsing
                     }
                     else if (userCastingSpell.name == "Theft of Thought" && line == "Your target has no mana to affect")
                     {
-                        debugOutput.WriteLine($"{userCastingSpell.name} Message: {line}", OutputType.Spells);
                         logEvents.Handle(new YourSpellInterruptedEvent
                         {
                             TimeStamp = timestamp,
@@ -85,7 +80,6 @@ namespace EQTool.Services.Parsing
                     var match = protectedRegex.Match(line);
                     if (match.Success)
                     {
-                        debugOutput.WriteLine($"{userCastingSpell.name} Message: {line}", OutputType.Spells);
                         logEvents.Handle(new ResistSpellEvent
                         {
                             Spell = userCastingSpell,
@@ -108,24 +102,13 @@ namespace EQTool.Services.Parsing
             if (spells.CastOnYouSpells.TryGetValue(line, out var foundspells))
             {
                 foundspells = foundspells.Where(a => !IgnoreSpellsForGuesses.Contains(a.name)).ToList();
-                var foundspell = spellDurations.MatchDragonRoar(foundspells, timestamp);
-                if (foundspell != null)
+                if (spellDurations.IsZoneAOE(foundspells))
                 {
-                    debugOutput.WriteLine($"{foundspell.name} Message: {line}", OutputType.Spells);
-                    logEvents.Handle(new DragonRoarEvent
-                    {
-                        Spell = foundspell,
-                        TimeStamp = timestamp,
-                        Line = line,
-                        LineCounter = lineCounter,
-                        IsTest = isTest
-                    });
                     return true;
                 }
-                foundspell = spellDurations.MatchClosestLevelToSpell(foundspells, timestamp);
+                var foundspell = spellDurations.MatchClosestLevelToSpell(foundspells, timestamp);
                 if (foundspell != null)
                 {
-                    debugOutput.WriteLine($"{foundspell.name} Message: {line}", OutputType.Spells);
                     // before the cast event, so the discipline's cooldown is figured at the detected level
                     DetectFromDiscipline(foundspell, timestamp, line, lineCounter, isTest);
                     logEvents.Handle(new SpellCastOnYouEvent

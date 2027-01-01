@@ -10,11 +10,9 @@ namespace EQTool.Services.Handlers
         public readonly EQToolSettings eQToolSettings;
         public readonly ITextToSpeach textToSpeach;
         public readonly IAppDispatcher appDispatcher;
-        public readonly DebugOutput debugOutput;
 
-        public BaseHandlerData(DebugOutput debugOutput, IAppDispatcher appDispatcher, LogEvents logEvents, ActivePlayer activePlayer, EQToolSettings eQToolSettings, ITextToSpeach textToSpeach)
+        public BaseHandlerData(IAppDispatcher appDispatcher, LogEvents logEvents, ActivePlayer activePlayer, EQToolSettings eQToolSettings, ITextToSpeach textToSpeach)
         {
-            this.debugOutput = debugOutput;
             this.appDispatcher = appDispatcher;
             this.activePlayer = activePlayer;
             this.logEvents = logEvents;
@@ -30,11 +28,9 @@ namespace EQTool.Services.Handlers
         protected readonly EQToolSettings eQToolSettings;
         protected readonly ITextToSpeach textToSpeach;
         protected readonly IAppDispatcher appDispatcher;
-        protected readonly DebugOutput debugOutput;
 
         public BaseHandler(BaseHandlerData baseHandlerData)
         {
-            debugOutput = baseHandlerData.debugOutput;
             appDispatcher = baseHandlerData.appDispatcher;
             activePlayer = baseHandlerData.activePlayer;
             logEvents = baseHandlerData.logEvents;

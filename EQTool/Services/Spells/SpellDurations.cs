@@ -10,58 +10,20 @@ namespace EQTool.Services
 {
     public class SpellDurations
     {
-        private readonly FightHistory fightHistory;
         private readonly ActivePlayer activePlayer;
-        public SpellDurations(FightHistory fightHistory, ActivePlayer activePlayer)
+        public SpellDurations(ActivePlayer activePlayer)
         {
-            this.fightHistory = fightHistory;
             this.activePlayer = activePlayer;
         }
 
-        public Spell MatchDragonRoar(List<Spell> spells, DateTime timestamp)
+        // Whether one of these spells is an AE cast by a mob in the player's zone. The built-in AE triggers
+        // time those, so the parsers don't also treat the line as an ordinary spell landing.
+        public bool IsZoneAOE(List<Spell> spells)
         {
-            if (!string.IsNullOrWhiteSpace(activePlayer.Player?.Zone))
-            {
-                if (Zones.ZoneInfoMap.TryGetValue(activePlayer.Player.Zone, out var zone))
-                {
-                    var matchingnpcs = fightHistory.IsEngaged(zone.NPCThatAOE.Select(a => a.Name).ToList(), timestamp);
-                    foreach (var item in matchingnpcs)
-                    {
-                        var npc = zone.NPCThatAOE.FirstOrDefault(a => a.Name == item);
-                        var matchedspell = spells.FirstOrDefault(a => npc.SpellEffects.Contains(a.name));
-                        if (matchedspell != null)
-                        {
-                            return matchedspell;
-                        }
-                    }
-                }
-                foreach (var npc in zone.NPCThatAOE)
-                {
-                    var matchedspell = spells.FirstOrDefault(a => npc.SpellEffects.Contains(a.name));
-                    if (matchedspell != null)
-                    {
-                        return matchedspell;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        public bool IsDragonRoarSpell(Spell spell)
-        {
-            foreach (var zone in Zones.ZoneInfoMap.Values)
-            {
-                foreach (var npc in zone.NPCThatAOE)
-                {
-                    var matchedspell = npc.SpellEffects.Any(a => a == spell.name);
-                    if (matchedspell)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
+            var zonename = activePlayer.Player?.Zone;
+            return !string.IsNullOrWhiteSpace(zonename) &&
+                Zones.ZoneInfoMap.TryGetValue(zonename, out var zone) &&
+                zone.NPCThatAOE.Any(npc => spells.Any(a => npc.SpellEffects.Contains(a.name)));
         }
 
         public Spell MatchClosestLevelToSpell(List<Spell> spells, DateTime timestamp)

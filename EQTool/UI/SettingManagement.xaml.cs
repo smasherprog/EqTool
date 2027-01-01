@@ -10,8 +10,7 @@ namespace EQTool.UI
         public SettingManagement(
             SettingsGeneral settingsGeneral,
             EQToolSettingsLoad toolSettingsLoad,
-            EQToolSettings settings,
-            ConsoleViewModel consoleViewModel) : base(settings.SettingsWindowState, toolSettingsLoad, settings, consoleViewModel)
+            EQToolSettings settings) : base(settings.SettingsWindowState, toolSettingsLoad, settings)
         {
             InitializeComponent();
             MainContent.Content = settingsGeneral;

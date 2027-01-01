@@ -26,7 +26,6 @@ namespace EQTool.Services.Handlers
                 var dt = e.TimeStamp - userCastSpellDateTime.Value;
                 if (dt.TotalMilliseconds >= (userCastingSpell.casttime - 600) && e.Spells.Any(a => a.name == userCastingSpell.name))
                 {
-                    debugOutput.WriteLine($"Casting spell guess based on timer for {userCastingSpell.name} on Target: {e.TargetName}", OutputType.Spells);
                     appDispatcher.DispatchUI(() =>
                     {
                         activePlayer.UserCastingSpell = null;
@@ -44,7 +43,6 @@ namespace EQTool.Services.Handlers
                 }
                 else
                 {
-                    debugOutput.WriteLine($"Skipped dt >= {userCastingSpell.casttime - 600} AND {e.Spells.Any(a => a.name == userCastingSpell.name)}", OutputType.Spells);
                     userCastingSpell = null;
                     userCastSpellDateTime = null;
                 }
@@ -53,10 +51,6 @@ namespace EQTool.Services.Handlers
             if (userCastingSpell == null)
             {
                 userCastingSpell = spellDurations.MatchClosestLevelToSpell(e.Spells, e.TimeStamp);
-                if (userCastingSpell == null)
-                {
-                    debugOutput.WriteLine($"Could not match spell for '{e.Line}'", OutputType.Spells, MessageType.Error);
-                }
             }
 
             baseSpellYouCastingHandler.Handle(userCastingSpell, e.TargetName, 0, e.TimeStamp, e.IsTest);

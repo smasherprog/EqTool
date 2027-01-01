@@ -43,12 +43,6 @@ namespace EQTool.Models
             clean(lastSeen);
         }
 
-        public bool IsEngaged(string name, DateTime now)
-        {
-            clean(now);
-            return fightEntries.Any(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
-        }
-
         public string GetMostRecentTarget(DateTime now)
         {
             clean(now);
@@ -60,12 +54,6 @@ namespace EQTool.Models
                 }
             }
             return string.Empty;
-        }
-
-        public List<string> IsEngaged(List<string> names, DateTime now)
-        {
-            clean(now);
-            return fightEntries.Where(e => names.Any(a => string.Equals(a, e.Name, StringComparison.OrdinalIgnoreCase))).Select(a => a.Name).ToList();
         }
 
         public void clean(DateTime lastSeen)

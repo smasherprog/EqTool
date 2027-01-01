@@ -8,11 +8,9 @@ namespace EQTool.Services.Parsing
     {
         private readonly EQSpells spells;
         private readonly LogEvents logEvents;
-        private readonly SpellDurations spellDurations;
 
-        public ResistParser(SpellDurations spellDurations, EQSpells spells, LogEvents logEvents)
+        public ResistParser(EQSpells spells, LogEvents logEvents)
         {
-            this.spellDurations = spellDurations;
             this.spells = spells;
             this.logEvents = logEvents;
         }
@@ -37,18 +35,6 @@ namespace EQTool.Services.Parsing
                 var spellname = line.Replace("You resist the ", string.Empty).Replace(" spell!", string.Empty).Trim();
                 if (spells.AllSpells.TryGetValue(spellname, out var spell))
                 {
-                    if (spellDurations.IsDragonRoarSpell(spell))
-                    {
-                        logEvents.Handle(new DragonRoarEvent
-                        {
-                            Spell = spell,
-                            TimeStamp = timestamp,
-                            Line = line,
-                            LineCounter = lineCounter,
-                            IsTest = isTest
-                        });
-                    }
-
                     return new ResistSpellEvent { Spell = spell, isYou = true, TimeStamp = timestamp, Line = line, LineCounter = lineCounter, IsTest = isTest };
                 }
             }

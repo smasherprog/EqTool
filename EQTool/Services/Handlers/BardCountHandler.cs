@@ -134,8 +134,6 @@ namespace EQTool.Services.Handlers
                 text = $"{song}: {text}";
             }
 
-            debugOutput.WriteLine($"{burst.Start:HH:mm:ss} {text}", OutputType.Spells);
-
             if (activePlayer.Player?.BardCountTextAlert == true)
             {
                 logEvents.Handle(new OverlayEvent { Text = text, ForeGround = Brushes.Yellow, Duration = TimeSpan.FromSeconds(3) });

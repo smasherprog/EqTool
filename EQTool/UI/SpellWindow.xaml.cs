@@ -26,9 +26,9 @@ namespace EQTool.UI
             SettingsWindowViewModel settingsWindowViewModel,
             LogEvents logEvents,
             EQToolSettingsLoad toolSettingsLoad,
-            IAppDispatcher appDispatcher, ConsoleViewModel consoleViewModel,
+            IAppDispatcher appDispatcher,
             SlainHandler slainHandler,
-            TriggerTimerManager triggerTimerManager) : base(settings.SpellWindowState, toolSettingsLoad, settings, consoleViewModel)
+            TriggerTimerManager triggerTimerManager) : base(settings.SpellWindowState, toolSettingsLoad, settings)
         {
             this.slainHandler = slainHandler;
             this.triggerTimerManager = triggerTimerManager;

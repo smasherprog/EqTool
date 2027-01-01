@@ -22,11 +22,10 @@ namespace EQTool.UI
 
         public DPSMeter(LogEvents logEvents,
             DPSWindowViewModel dPSWindowViewModel,
-            ConsoleViewModel consoleViewModel,
             EQToolSettings settings,
             EQToolSettingsLoad toolSettingsLoad,
             ActivePlayer activePlayer)
-             : base(settings.DpsWindowState, toolSettingsLoad, settings, consoleViewModel)
+             : base(settings.DpsWindowState, toolSettingsLoad, settings)
         {
             this.activePlayer = activePlayer;
             this.logEvents = logEvents;

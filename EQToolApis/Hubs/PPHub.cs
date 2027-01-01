@@ -8,7 +8,7 @@ using System.Diagnostics;
 
 namespace EQToolApis.Hubs
 {
-    // Relays map locations, dragon roars and tombstones for the supported servers only (see
+    // Relays map locations and tombstones for the supported servers only (see
     // SupportedServers); anything for Red or Quarm is ignored.
     public class PPHub : Hub
     {
@@ -65,15 +65,6 @@ namespace EQToolApis.Hubs
                 return;
             }
             await Groups.AddToGroupAsync(Context.ConnectionId, servers.ToString());
-        }
-
-        public async Task DragonRoarEvent(SignalRDragonRoar dragonRoar)
-        {
-            if (dragonRoar == null || !SupportedServers.IsSupported(dragonRoar.Server))
-            {
-                return;
-            }
-            await Clients.Group(dragonRoar.GroupName).SendAsync("DragonRoarEvent", dragonRoar);
         }
 
         public async Task TombstoneAddedEvent(SignalrTombstone tombstone)
